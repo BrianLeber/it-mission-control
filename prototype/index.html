@@ -309,7 +309,7 @@ body.board .controls .demo-only { display: none; }
 .pair input:focus { border-color: var(--ok); outline: none; }
 .pair .err { color: var(--crit); min-height: 1.3em; margin: 0; font-family: var(--f-data); font-size: 13px; }
 body.pairing .meter, body.pairing .controls, body.pairing .legend, body.pairing .demo-note,
-body.kiosk .controls, body.kiosk .demo-note, body.board .legend, body.board .demo-note { display: none; }
+body.board #b-add, body.kiosk .controls, body.kiosk .demo-note, body.board .legend, body.board .demo-note { display: none; }
 .kiosk-tag { font-family: var(--f-data); font-size: 12px; color: var(--dim); border: 1px solid var(--line); border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
 
 #b-allow[data-tone="warn"] { border-color: var(--warn); color: var(--fg); box-shadow: inset 0 0 0 1px var(--warn); }
@@ -327,7 +327,7 @@ body.kiosk .controls, body.kiosk .demo-note, body.board .legend, body.board .dem
 .who { display: inline-flex; align-items: center; gap: 8px; font-family: var(--f-data); font-size: 12px; color: var(--dim); white-space: nowrap; }
 .who b { color: var(--fg); font-weight: 500; }
 .notice { margin: -8px 0 18px; padding: 8px 12px; border: 1px dashed var(--faint); border-radius: var(--r); font-size: 13px; color: var(--dim); }
-body.mode-live .demo-only, body.mode-public .demo-only, body.mode-public #b-allow, body.mode-live .demo-note, body.mode-public .demo-note { display: none; }
+body.mode-live .demo-only, body.mode-public .demo-only, body.mode-public #b-allow, body.mode-public #b-add, body.mode-live .demo-note, body.mode-public .demo-note { display: none; }
 .pair .field { text-align: left; }
 .pair .field input { font-family: var(--f-body); font-size: 16px; letter-spacing: 0; text-transform: none; text-align: left; padding: 9px 10px; }
 .pair .alt { font-size: 13px; color: var(--dim); margin: 0; }
@@ -366,6 +366,22 @@ body.mode-live .demo-only, body.mode-public .demo-only, body.mode-public #b-allo
 .inc-item .when { font-family: var(--f-data); font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .empty { color: var(--dim); padding: 24px; text-align: center; border: 1px dashed var(--line); border-radius: var(--r); }
 @media (max-width: 900px) { .inc-item { grid-template-columns: 1fr auto; } .inc-item .when:first-of-type { display: none; } }
+
+/* instances and the source library */
+.inst { font-weight: 500; opacity: .72; }
+.lib-tools { display: grid; gap: 8px; }
+.lib-tools input { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; font: inherit; font-size: 14px; }
+.lib-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-cats button { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; cursor: pointer; font-size: 12px; color: var(--dim); }
+.lib-cats button[aria-pressed="true"] { border-color: var(--fg); color: var(--fg); }
+.lib-list { display: grid; gap: 6px; }
+.lib-item { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; cursor: pointer; }
+.lib-item:hover { border-color: var(--faint); }
+.lib-item .mono { width: 34px; height: 34px; font-size: 11px; }
+.lib-item b { font-family: var(--f-display); font-weight: 600; font-size: 15px; }
+.lib-item .pat { display: block; font-family: var(--f-data); font-size: 11px; color: var(--dim); }
+.lib-item .how { display: block; font-size: 13px; color: var(--dim); margin-top: 2px; }
+.lib-docs { font-size: 14px; color: var(--fg); background: var(--bg); border-left: 3px solid var(--maint); padding: 8px 10px; border-radius: 0 var(--r) var(--r) 0; margin: 0; }
 
 /* TV board: one packed grid of full (4×4), quarter (2×2) and 1/16 (1×1) cells, sized to fit the screen */
 .bgrid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--rowh); grid-auto-flow: row dense; gap: 8px; }
@@ -482,6 +498,7 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
       <button class="toggle" id="t-focus" aria-pressed="true" title="Bring issues to the top"><span class="dot"></span>Auto-focus</button>
       <button class="toggle demo-only" id="t-demo" aria-pressed="true" title="Play scripted status changes"><span class="dot"></span>Demo feed</button>
       <button class="toggle demo-only" id="b-step" aria-pressed="false" title="Apply the next scripted change now">Next event ›</button>
+      <button class="toggle" id="b-add" title="Add a service from the library">+ Add service</button>
       <button class="toggle" id="t-density" title="Auto: roomy with few services; quiet ones shrink to small cards after 7 days; more services, smaller sooner">Size · Auto</button>
       <button class="toggle" id="t-theme" title="Switch between automatic, light and dark">Theme · Auto</button>
       <button class="toggle" id="b-allow" aria-expanded="false" aria-controls="allow" title="Show this board on a TV or shared screen"><span class="dot"></span>Share board</button>
@@ -542,10 +559,13 @@ function seedChecks() {
     { id: "zoom", name: "Zoom", group: "Public SaaS", mono: "Zm", brand: "#0b5cff", src: "poll 1h", via: "Statuspage API", url: "https://status.zoom.us/",
       state: "maint", since: ago(25 * MIN), msg: "Zoom Phone scheduled maintenance, ends 21:00", openState: "maint",
       inc: [[9 * DAY, 3 * HR, "maint"]] },
-    { id: "m365", criticality: "high", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 1h", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
+    { id: "m365", criticality: "high", label: "Staff tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 1h", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
       platform: true, componentDefs: [{ name: "Exchange Online" }, { name: "SharePoint Online" }, { name: "OneDrive for Business" }, { name: "Microsoft 365 apps" }, { name: "Sway" }, { name: "Microsoft Forms" }, { name: "Planner" }, { name: "Microsoft Teams", relevance: "ignore", note: "We don't use Teams" }],
       state: "warn", since: ago(47 * MIN), msg: "SP1489449: Some users are not able to see apps (+1 more)", openState: "warn",
       inc: [[2 * DAY, 5 * HR, "warn"], [12 * DAY, 90 * MIN, "crit", true], [20 * DAY, 4 * HR, "warn"]] },
+    { id: "m365-students", label: "Students tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 15m", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
+      platform: true, componentDefs: [{ name: "Exchange Online" }, { name: "SharePoint Online" }, { name: "OneDrive for Business" }, { name: "Microsoft Teams", relevance: "ignore", note: "We don't use Teams" }],
+      state: "ok", since: ago(9 * DAY), msg: "No open service health incidents", inc: [[9 * DAY, 2 * HR, "warn"]] },
     { id: "okta", criticality: "high", name: "Okta", group: "Public SaaS", mono: "Ok", brand: "#2b2bd6", src: "poll 1h", via: "Status RSS", url: "https://status.okta.com/",
       state: "ok", since: ago(11 * DAY), msg: "All systems operational", inc: [[11 * DAY, 35 * MIN, "warn"]] },
     { id: "gws", name: "Google Workspace", group: "Public SaaS", mono: "G", brand: "#1a73e8", src: "poll 1h", via: "Status JSON feed", url: "https://www.google.com/appsstatus/dashboard/",
@@ -1010,7 +1030,7 @@ function cardHTML(s) {
     ${pk.notch || ""}
     <div class="c-head">
       <span class="mono" style="--brand:${s.brand}">${s.mono}</span>
-      <div class="c-title"><h3>${esc(s.name)}${demoTag(s)}</h3><span class="c-sub">${s.group} · ${srcLabel(s)}</span></div>
+      <div class="c-title"><h3>${nameHTML(s)}</h3><span class="c-sub">${s.client ? `${esc(s.client)} · ` : ""}${s.group} · ${srcLabel(s)}</span></div>
       ${pk.tag || ""}
     </div>
     <div class="c-state">${stateHTML(s)}${durHTML(s)}</div>
@@ -1024,7 +1044,7 @@ function rowHTML(s) {
   const st = STATES[s.state];
   return `<div class="row${s.parked ? " parked" : ""}" data-id="${s.id}" data-state="${s.state}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${s.parked ? "parked, " : ""}${st.label}">
     ${peakHTML(s, "row")}
-    <span class="namepill"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${esc(s.name)}${demoTag(s)}</b></span>
+    <span class="namepill"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${nameHTML(s)}</b></span>
     <span class="st"><span>${stateHTML(s)}</span>${durHTML(s, true)}</span>
     <span class="msg" title="${esc(s.parked ? s.parked.reason : s.msg)}">${esc(s.parked ? s.parked.reason : s.msg)}</span>
     ${histHTML(s, "wide")}
@@ -1034,7 +1054,7 @@ function rowHTML(s) {
 function tileHTML(s) {
   const st = STATES[s.state];
   return `<div class="tile${s.parked ? " parked" : ""}" data-id="${s.id}" data-state="${s.state}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${s.parked ? "parked, " : ""}${st.label}">
-    <div class="t-head"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${esc(s.name)}${demoTag(s)}</b>${s.parked ? `<span class="parked-tag">PARKED</span>` : ""}${peakHTML(s, "row") || `<span class="glyph">${st.glyph}</span>`}</div>
+    <div class="t-head"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${nameHTML(s)}</b>${s.parked ? `<span class="parked-tag">PARKED</span>` : ""}${peakHTML(s, "row") || `<span class="glyph">${st.glyph}</span>`}</div>
     ${histHTML(s, "tile")}
   </div>`;
 }
@@ -1050,6 +1070,8 @@ function section(title, count, body) {
 const QUIET_AFTER = 7 * DAY;
 const DENSITIES = ["auto", "roomy", "dense"];
 let density = "auto";
+const nameHTML = s => `${esc(s.name)}${s.label ? `<span class="inst"> · ${esc(s.label)}</span>` : ""}${demoTag(s)}`;
+const fullName = s => `${s.name}${s.label ? ` · ${s.label}` : ""}`;
 const demoTag = s => (MODE === "demo" || s.demo) ? `<span class="demo-tag" title="Sample data, not a real service">demo</span>` : "";
 /** How long a check has been quiet. Auto density: few services stay big; many shrink sooner. */
 function quietThreshold() {
@@ -1078,7 +1100,7 @@ function uptime(s, win = 28 * DAY) {
 function miniHTML(s, cls = "") {
   const ok = s.state === "ok";
   return `<article class="mini ${cls}" data-id="${s.id}" data-state="${s.state}" tabindex="0" role="button" aria-label="${esc(s.name)}: ${ok ? `operational for ${fmtDur(quietFor(s))}` : STATES[s.state].label}">
-    <div class="mini-head"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${esc(s.name)}${demoTag(s)}</b></div>
+    <div class="mini-head"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><b>${nameHTML(s)}</b></div>
     ${histHTML(s, "tile")}
     <div class="mini-foot">${ok
       ? `<span title="Operational without a break">up ${fmtDur(quietFor(s)).split(" ")[0]}</span><span title="Uptime over the last 28 days">${uptime(s)}</span>`
@@ -1087,7 +1109,7 @@ function miniHTML(s, cls = "") {
 }
 const microHTML = s => `<div class="micro sz-S${s.parked ? " parked" : ""}" data-id="${s.id}" data-state="${s.state}" tabindex="0" role="button"
   title="${esc(s.name)}${(MODE === "demo" || s.demo) ? " (demo)" : ""}: ${s.parked ? "parked, " : ""}${STATES[s.state].label.toLowerCase()}${s.state === "ok" ? `, up ${fmtDur(quietFor(s)).split(" ")[0]} · ${uptime(s)}` : ""}"
-  aria-label="${esc(s.name)}: ${STATES[s.state].label}"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><span class="mi-dot"></span><span class="mi-name">${esc(s.name)}</span></div>`;
+  aria-label="${esc(s.name)}: ${STATES[s.state].label}"><span class="mono" style="--brand:${s.brand}">${s.mono}</span><span class="mi-dot"></span><span class="mi-name">${esc(s.label || s.name)}</span></div>`;
 const logoHTML = s => `<button class="logo-chip" data-id="${s.id}" data-state="${s.state}" title="${esc(s.name)}${(MODE === "demo" || s.demo) ? " (demo)" : ""}: ${STATES[s.state].label.toLowerCase()} · minimized" aria-label="${esc(s.name)}: ${STATES[s.state].label}, minimized"><span class="mono" style="--brand:${s.brand}">${s.mono}</span></button>`;
 
 function renderCards() {
@@ -1228,7 +1250,7 @@ function renderPanel() {
     <div class="p-head">
       <div class="c-head">
         <span class="mono" style="--brand:${s.brand}">${s.mono}</span>
-        <div class="c-title"><h3>${esc(s.name)}${demoTag(s)}</h3><span class="c-sub">${s.group}</span></div>
+        <div class="c-title"><h3>${nameHTML(s)}</h3><span class="c-sub">${s.client ? `${esc(s.client)} · ` : ""}${s.group}</span></div>
         <button class="p-close" id="p-close" aria-label="Close details">×</button>
       </div>
       <div class="c-state" data-state="${s.state}"><span class="glyph">${st.glyph}</span>${st.label}<span class="dur" data-since="${s.since}">${fmtDur(Date.now() - s.since)}</span></div>
@@ -1243,7 +1265,14 @@ function renderPanel() {
         ${isPolled(s) || /^http /.test(s.src) ? `<button class="btn" id="p-poll" title="Ask the source again now instead of waiting for the next poll">Check now</button>` : ""}
         <button class="btn" id="p-report" title="Add something you've confirmed that no source shows">Report issue</button>`}
         ${isPlatform(s) && !kiosk ? `<button class="btn" id="p-plat">Parts of ${esc(s.name)}</button>` : ""}
+        ${canManage() && MODE !== "public" && !kiosk ? `<button class="btn" id="p-dup" aria-expanded="false" aria-controls="dup-form" title="Another tenant or client of the same service">Duplicate…</button>` : ""}
       </div>
+      ${!canManage() || MODE === "public" ? "" : `<form class="park-form" id="dup-form" hidden>
+        <p class="small">A copy of this card for another tenant or client, e.g. a second Microsoft 365. It gets its own empty credential slots.</p>
+        <label class="field"><span>Descriptor</span><input id="dup-label" placeholder="e.g. Students tenant" maxlength="60"></label>
+        <label class="field"><span>Client (optional)</span><input id="dup-client" placeholder="e.g. Animas" maxlength="60"></label>
+        <div class="actions"><button class="btn primary" type="submit">Make copy</button></div>
+      </form>`}
       ${!canOperate() ? "" : `<form class="park-form" id="park-form" hidden>
         <p class="small">Parked checks keep recording history but stop lighting the board. Use this for known issues that can wait.</p>
         <label class="field"><span>Why it can wait</span><input id="park-reason" placeholder="e.g. Flaps nightly, no user impact"></label>
@@ -1279,6 +1308,19 @@ function renderPanel() {
   if ($("p-unpark")) $("p-unpark").onclick = () => act.unpark(s);
   if ($("p-poll")) $("p-poll").onclick = () => act.poll(s);
   if ($("p-report")) $("p-report").onclick = () => openReport(s);
+  if ($("p-dup")) $("p-dup").onclick = e => { const f = $("dup-form"); f.hidden = !f.hidden; e.currentTarget.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("dup-label").focus(); };
+  if ($("dup-form")) $("dup-form").onsubmit = async e => {
+    e.preventDefault();
+    const label = $("dup-label").value.trim(), client = $("dup-client").value.trim();
+    if (!label && !client) return toast("Give the copy a descriptor or a client so the two cards can be told apart.");
+    try {
+      let id;
+      if (MODE === "live") { id = (await api(`connectors/${s.id}/duplicate`, { method: "POST", body: { label: label || undefined, client: client || undefined } })).id; await loadLive(); }
+      else id = demoAddCheck({ ...s, id: undefined, label: label || s.label, client: client || s.client, state: "ok", since: Date.now(), msg: "Copy added. Waiting for its credentials.", parked: null, snooze: null, peak: null, incidents: [], log: [] });
+      toast(`${s.name}${label ? ` · ${label}` : ""} added. Fill its credentials under Settings → Credentials.`);
+      openPanel(id);
+    } catch (err) { toast(err.message); }
+  };
   p.querySelectorAll("[data-size]").forEach(b => b.onclick = async () => {
     const size = b.dataset.size;
     if (MODE === "live") { try { await api(`checks/${s.id}/display`, { method: "PUT", body: { size } }); await loadLive(); } catch (e) { return toast(e.message); } }
@@ -1471,6 +1513,99 @@ function openReport(s, comp = "") {
   };
 }
 
+// ---------- source library: add a service ----------
+let LIB = null;
+const CAT_GROUP = { "Network & internet": "Network", "Your systems": "Infrastructure", "Device management": "Our platforms", "Social & community": "Network" };
+async function loadLibrary() {
+  if (LIB) return LIB;
+  const d = MODE === "live" ? await api("catalog") : await (await fetch("catalog.json")).json();
+  LIB = { entries: d.entries, categories: d.categories || [...new Set(d.entries.map(e => e.category))] };
+  return LIB;
+}
+function demoAddCheck(c) {
+  const base = (c.id || `${c.catalog || c.name}-${c.client || ""}-${c.label || ""}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  let id = base, n = 2; while (checks.some(x => x.id === id)) id = `${base}-${n++}`;
+  checks.push({ incidents: [], log: [], monitoredFrom: Date.now(), lastSeen: Date.now(), ...c, id });
+  checks[checks.length - 1].log.unshift({ t: Date.now(), state: "ok", m: "Added from the library", o: "Mission Control" });
+  computeGroups(); render();
+  return id;
+}
+let libCat = "", libQ = "";
+async function openLibrary() {
+  openId = null; panelInc = "library";
+  const p = document.getElementById("panel");
+  p.hidden = false; document.getElementById("scrim").hidden = false; p.dataset.state = "ok";
+  p.innerHTML = `<div class="p-head"><div class="pop-head"><h3 class="inc-h">Add a service</h3><button class="p-close" id="p-close" aria-label="Close">×</button></div>
+    <p class="small">Ready-made, documented sources. Each is confirmed on its first successful poll; a wrong address shows as NO SIGNAL with the reason, never a false OK.</p></div>
+    <div class="p-body" id="lib-body"><p class="small">Loading the library…</p></div>`;
+  document.getElementById("p-close").onclick = closePanel;
+  try { await loadLibrary(); } catch {
+    document.getElementById("lib-body").innerHTML = `<p class="small">The library needs the server (or the published prototype). Run <b>npm start</b> and open it there.</p>`; return;
+  }
+  const body = document.getElementById("lib-body");
+  body.innerHTML = `<div class="lib-tools"><input id="lib-q" type="search" placeholder="Search: Zoom, DNS, ISP, certificate, Kuma…" aria-label="Search the library" value="${esc(libQ)}">
+      <div class="lib-cats" role="group" aria-label="Category">${["", ...LIB.categories].map(c => `<button data-cat="${esc(c)}" aria-pressed="${libCat === c}">${esc(c || "All")}</button>`).join("")}</div></div>
+    <div class="lib-list" id="lib-list"></div>`;
+  const fillList = () => {
+    const q = libQ.trim().toLowerCase();
+    const list = LIB.entries.filter(e => (!libCat || e.category === libCat) && (!q || [e.name, e.category, e.how, e.pattern_label, e.id].some(x => x.toLowerCase().includes(q))));
+    document.getElementById("lib-list").innerHTML = list.map(e => `<button class="lib-item" data-entry="${esc(e.id)}">
+      <span class="mono" style="--brand:${e.icon?.color || "#3b4a44"}">${esc(e.icon?.mono || e.name.slice(0, 2))}</span>
+      <span><b>${esc(e.name)}</b>${e.verified === "verified" ? ` <span class="badge">VERIFIED</span>` : ""}<span class="pat">${esc(e.category)} · ${esc(e.pattern_label)}</span><span class="how">${esc(e.how)}</span></span></button>`).join("")
+      || `<p class="empty">Nothing matches. Ask your assistant to build it over MCP, or add a Website, TCP or Ping check.</p>`;
+    document.querySelectorAll("[data-entry]").forEach(b => b.onclick = () => openLibraryEntry(LIB.entries.find(e => e.id === b.dataset.entry)));
+  };
+  document.getElementById("lib-q").oninput = e => { libQ = e.target.value; fillList(); };
+  body.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { libCat = b.dataset.cat; body.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); fillList(); });
+  fillList();
+  document.getElementById("lib-q").focus();
+}
+function openLibraryEntry(e) {
+  const p = document.getElementById("panel");
+  const clients = [...new Set(checks.map(c => c.client).filter(Boolean))];
+  p.innerHTML = `<div class="p-head">
+      <div class="pop-head"><button class="linkbtn" id="lib-back">← Library</button><button class="p-close" id="p-close" aria-label="Close">×</button></div>
+      <div class="c-head"><span class="mono" style="--brand:${e.icon?.color || "#3b4a44"}">${esc(e.icon?.mono || "")}</span><div class="c-title"><h3>${esc(e.name)}</h3><span class="c-sub">${esc(e.category)} · ${esc(e.pattern_label)}</span></div></div>
+      <p class="small">${esc(e.how)}</p>
+      ${e.docs ? `<p class="lib-docs">${esc(e.docs)}</p>` : ""}
+      ${e.link && !e.link.includes("{{") ? `<div class="actions"><a class="btn" href="${esc(e.link)}" target="_blank" rel="noopener">Vendor's page ↗</a></div>` : ""}
+    </div>
+    <form class="p-body note-form" id="lib-form">
+      <label class="field"><span>Descriptor (optional)</span><input id="lib-label" maxlength="60" placeholder="e.g. Students tenant, Primary circuit"></label>
+      <label class="field"><span>Client (optional, for MSPs)</span><input id="lib-client" maxlength="60" list="client-list" placeholder="e.g. Animas"></label>
+      <datalist id="client-list">${clients.map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+      ${e.params.map(pr => `<label class="field"><span>${esc(pr.label)}${pr.secret ? " · stored encrypted, never shown again" : ""}${pr.required ? "" : " (optional)"}</span>
+        <input data-param="${esc(pr.key)}" ${pr.secret ? 'type="password" autocomplete="new-password"' : ""} placeholder="${esc(pr.placeholder || "")}" value="${esc(pr.default || "")}"${pr.required && !pr.secret ? " required" : ""}>
+        ${pr.help ? `<span class="small">${esc(pr.help)}</span>` : ""}</label>`).join("")}
+      <label class="field"><span>Importance</span><select id="lib-crit"><option value="">Normal</option><option value="high">High: stays large on the TV</option><option value="low">Low: shrinks first</option></select></label>
+      <p class="err" id="lib-err" role="alert"></p>
+      <div class="actions"><button class="btn primary" type="submit">Add service</button></div>
+    </form>`;
+  const $ = x => document.getElementById(x);
+  $("p-close").onclick = closePanel;
+  $("lib-back").onclick = openLibrary;
+  $("lib-form").onsubmit = async ev => {
+    ev.preventDefault();
+    const params = Object.fromEntries([...document.querySelectorAll("[data-param]")].map(i => [i.dataset.param, i.value.trim()]).filter(([, v]) => v));
+    const label = $("lib-label").value.trim(), client = $("lib-client").value.trim(), criticality = $("lib-crit").value || undefined;
+    try {
+      let id;
+      if (MODE === "live") {
+        const r = await api(`catalog/${e.id}/add`, { method: "POST", body: { label: label || undefined, client: client || undefined, params, criticality } });
+        id = r.id; await loadLive();
+        toast(r.missing_credentials.length ? `${e.name} added. It waits for credentials: ${r.missing_credentials.join(", ")}.` : `${e.name} added. First reading in a few seconds.`);
+      } else {
+        id = demoAddCheck({ catalog: e.id, name: e.name, label: label || undefined, client: client || undefined, group: CAT_GROUP[e.category] || "Public SaaS",
+          mono: e.icon?.mono || e.name.slice(0, 2), brand: e.icon?.color || "#3b4a44", src: e.pattern, via: e.pattern_label, url: e.link && !e.link.includes("{{") ? e.link : null,
+          criticality, platform: e.platform, componentDefs: [], state: "ok", since: Date.now(), msg: "Demo: added from the library (no live data in the prototype)" });
+        toast(`${e.name} added to the demo board.`);
+      }
+      openPanel(id);
+    } catch (err) { $("lib-err").textContent = err.message; }
+  };
+}
+document.getElementById("b-add").onclick = () => openLibrary();
+
 // ---------- platform page: one card per part ----------
 let platformId = null;
 function openPlatform(id) { platformId = id; history.replaceState(null, "", `#platform-${id}`); setView("platform"); window.scrollTo(0, 0); }
@@ -1485,7 +1620,7 @@ function renderPlatform() {
     <div class="plat-top"><button class="linkbtn" id="plat-back">← All services</button></div>
     <article class="card plat-head" data-state="${s.state}">
       <div class="c-head"><span class="mono" style="--brand:${s.brand}">${s.mono}</span>
-        <div class="c-title"><h3>${esc(s.name)}${demoTag(s)}</h3><span class="c-sub">Platform · ${cs.length} parts · ${s.src}</span></div></div>
+        <div class="c-title"><h3>${nameHTML(s)}</h3><span class="c-sub">Platform · ${cs.length} parts · ${s.src}</span></div></div>
       <div class="c-state">${stateHTML(s)}${durHTML(s)}</div>
       <p class="c-msg">${esc(s.msg)}</p>
       ${histHTML(s, "wide")}
@@ -1946,6 +2081,7 @@ async function bootLive() {
     if (path === "/board") view = "board";
   }
   document.getElementById("b-allow").hidden = !perms.has("manage_boards");
+  document.getElementById("b-add").hidden = !perms.has("manage_connectors");
   if (session?.principal?.kind === "user") { try { VIEWS = (await api("views")).views; } catch {} renderBoardPick(); }
   await loadLive(); loadBoards(); connectStream();
   setView(view);
