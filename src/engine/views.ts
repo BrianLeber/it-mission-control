@@ -29,6 +29,7 @@ export interface CheckView {
   size: string;
   label: string | null;
   client: string | null;
+  tags: string[];
   criticality: string;
   components: { name: string; relevance: string; note?: string; state: string; open: number; summary: string | null }[];
   sensitivity?: string;
@@ -79,7 +80,7 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
       issues: engine.openIssues(c.id).map(i => ({ id: i.id, ref: i.ref ?? null, summary: i.summary, state: i.state, openedAt: i.opened_at, tracked: !!i.tracked_at,
         components: JSON.parse(i.components ?? "[]"), manual: !!i.manual, ignored: !!i.ignored })),
       platform: c.platform || c.components.length > 0,
-      demo: c.demo, size: engine.size(c.id), criticality: c.criticality, label: c.label ?? null, client: c.client ?? null,
+      demo: c.demo, size: engine.size(c.id), criticality: c.criticality, label: c.label ?? null, client: c.client ?? null, tags: c.tags ?? [],
       components: c.platform || c.components.length ? componentStates(engine, c.id) : [],
       ...(opts.includeSensitivity ? { sensitivity: c.sensitivity } : {}),
     });

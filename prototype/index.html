@@ -469,6 +469,36 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
 .snooze button:hover { background: color-mix(in srgb, var(--ack) 15%, transparent); }
 .park-form { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); }
 
+/* Type-to-filter: a collapsed magnifier that opens into a field. */
+.search { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: var(--r); background: transparent; }
+.search button { background: transparent; border: 0; padding: 6px 9px; cursor: pointer; color: var(--dim); display: inline-flex; }
+.search button svg { width: 15px; height: 15px; }
+.search input { width: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font-family: var(--f-data); font-size: 13px; transition: width .18s ease, padding .18s ease; outline: none; }
+.search.open { border-color: var(--dim); }
+.search.open input { width: 210px; padding: 6px 8px 6px 0; }
+.search.open button { color: var(--fg); }
+/* Quick-look strip: one chip per client and tag, each lit with its worst state. */
+.filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 18px; font-family: var(--f-data); font-size: 12px; color: var(--dim); }
+.filterbar:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px 3px 7px; background: transparent; color: var(--dim); cursor: pointer; font: inherit; }
+.chip .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--s); }
+.chip .pip[data-state="ok"] { opacity: .45; }
+.chip .pip[data-state="crit"] { box-shadow: 0 0 6px var(--crit); }
+.chip[aria-pressed="true"] { color: var(--fg); border-color: var(--fg); }
+.chip.tag { border-style: dashed; }
+.fb-label { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--faint); margin-left: 4px; }
+.match { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; width: 100%; color: var(--fg); }
+.match .linkbtn { font-size: 12px; }
+.empty-q { padding: 40px 0; text-align: center; color: var(--dim); font-family: var(--f-data); }
+/* Client meta-board: same card size as a service card, so tiles and cards mix on one grid. */
+.ctile .c-msg { min-height: 2.6em; }
+.ctile .attn { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-family: var(--f-data); font-size: 12px; }
+.ctile .attn li { display: flex; gap: 6px; color: var(--fg); }
+.ctile .attn .glyph { color: var(--s); width: 1em; text-align: center; }
+.ctile .leds { height: 10px; flex: none; }
+.ctile .mono { font-size: 13px; }
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
 @media (prefers-reduced-motion: reduce) {
   .card[data-state="crit"], .mini[data-state="crit"] { animation: none; }
   .flash::after { animation: none; opacity: 0; }
@@ -476,6 +506,7 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
 }
 @media (max-width: 560px) {
   .wrap { padding-inline: 16px; }
+  .search.open input { width: 150px; }
   .brand h1 { font-size: 17px; }
 }
 </style>
@@ -488,11 +519,13 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
       <div class="counts" id="counts"></div>
     </div>
     <div class="controls">
+      <div class="search" id="search"><button id="b-search" aria-label="Filter services (press /)" aria-expanded="false" title="Filter (/)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg></button><input id="q" type="search" placeholder="Filter · name, @client, #tag" aria-label="Filter services" autocomplete="off" spellcheck="false"></div>
       <select id="board-pick" class="board-pick" aria-label="Board" hidden></select>
       <div class="seg" role="group" aria-label="View">
         <button id="v-cards" data-view="cards" aria-pressed="true">Cards</button>
         <button id="v-list" data-view="list" aria-pressed="false">List</button>
         <button id="v-board" data-view="board" aria-pressed="false">Board</button>
+        <button id="v-clients" data-view="clients" aria-pressed="false" title="One tile per client, with its overall state" hidden>Clients</button>
         <button id="v-log" data-view="log" aria-pressed="false" title="Open, tracked and archived incidents">Log</button>
       </div>
       <button class="toggle" id="t-focus" aria-pressed="true" title="Bring issues to the top"><span class="dot"></span>Auto-focus</button>
@@ -506,6 +539,7 @@ select { background: var(--bg); color: var(--fg); border: 1px solid var(--line);
     </div>
   </header>
 
+  <div class="filterbar" id="filterbar" aria-label="Quick look by client or tag"></div>
   <p class="notice" id="notice" hidden></p>
   <main id="main"></main>
 
@@ -538,6 +572,9 @@ const DEMO_VIEWS = [
   { id: "it", name: "IT board", groups: ["Public SaaS", "Our platforms", "Infrastructure"], checks: [] },
   { id: "ir", name: "IR board", groups: [], checks: ["m365", "gws", "zoom", "slack", "okta"] },
   { id: "fin", name: "Finance board", groups: ["Finance"], checks: ["m365"] },
+  // MSP: one board per client, and a meta-board with a tile per client.
+  { id: "animas", name: "Animas board", groups: [], checks: [], clients: ["Animas"] },
+  { id: "clients", name: "Clients overview", groups: ["Client services", "Public SaaS", "Our platforms", "Infrastructure"], checks: [], layout: "clients" },
 ];
 let GROUPS = [...PREFERRED_GROUPS];
 // demo: simulated data (the published prototype) · live: served by the Mission Control server ·
@@ -553,28 +590,28 @@ const ago = ms => Date.now() - ms;
 
 function seedChecks() {
   const c = [
-    { id: "slack", criticality: "high", name: "Slack", group: "Public SaaS", mono: "Sl", brand: "#611f69", src: "poll 1h", via: "Slack status API", url: "https://slack-status.com/",
+    { id: "slack", tags: ["tier-1"], criticality: "high", name: "Slack", group: "Public SaaS", mono: "Sl", brand: "#611f69", src: "poll 1h", via: "Slack status API", url: "https://slack-status.com/",
       state: "ok", since: ago(6 * MIN), msg: "All services operational", peak: { state: "crit", at: ago(6 * MIN), dur: 9 * MIN },
       inc: [[15 * MIN, 9 * MIN, "crit"], [3 * DAY, 2 * HR, "warn"], [17 * DAY, 40 * MIN, "warn"]] },
     { id: "zoom", name: "Zoom", group: "Public SaaS", mono: "Zm", brand: "#0b5cff", src: "poll 1h", via: "Statuspage API", url: "https://status.zoom.us/",
       state: "maint", since: ago(25 * MIN), msg: "Zoom Phone scheduled maintenance, ends 21:00", openState: "maint",
       inc: [[9 * DAY, 3 * HR, "maint"]] },
-    { id: "m365", criticality: "high", label: "Staff tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 1h", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
+    { id: "m365", tags: ["tier-1", "email"], criticality: "high", label: "Staff tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 1h", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
       platform: true, componentDefs: [{ name: "Exchange Online" }, { name: "SharePoint Online" }, { name: "OneDrive for Business" }, { name: "Microsoft 365 apps" }, { name: "Sway" }, { name: "Microsoft Forms" }, { name: "Planner" }, { name: "Microsoft Teams", relevance: "ignore", note: "We don't use Teams" }],
       state: "warn", since: ago(47 * MIN), msg: "SP1489449: Some users are not able to see apps (+1 more)", openState: "warn",
       inc: [[2 * DAY, 5 * HR, "warn"], [12 * DAY, 90 * MIN, "crit", true], [20 * DAY, 4 * HR, "warn"]] },
-    { id: "m365-students", label: "Students tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 15m", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
+    { id: "m365-students", tags: ["email"], label: "Students tenant", name: "Microsoft 365", group: "Public SaaS", mono: "365", brand: "#c43e1c", src: "poll 15m", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
       platform: true, componentDefs: [{ name: "Exchange Online" }, { name: "SharePoint Online" }, { name: "OneDrive for Business" }, { name: "Microsoft Teams", relevance: "ignore", note: "We don't use Teams" }],
       state: "ok", since: ago(9 * DAY), msg: "No open service health incidents", inc: [[9 * DAY, 2 * HR, "warn"]] },
-    { id: "okta", criticality: "high", name: "Okta", group: "Public SaaS", mono: "Ok", brand: "#2b2bd6", src: "poll 1h", via: "Status RSS", url: "https://status.okta.com/",
+    { id: "okta", tags: ["tier-1"], criticality: "high", name: "Okta", group: "Public SaaS", mono: "Ok", brand: "#2b2bd6", src: "poll 1h", via: "Status RSS", url: "https://status.okta.com/",
       state: "ok", since: ago(11 * DAY), msg: "All systems operational", inc: [[11 * DAY, 35 * MIN, "warn"]] },
-    { id: "gws", name: "Google Workspace", group: "Public SaaS", mono: "G", brand: "#1a73e8", src: "poll 1h", via: "Status JSON feed", url: "https://www.google.com/appsstatus/dashboard/",
+    { id: "gws", tags: ["email"], name: "Google Workspace", group: "Public SaaS", mono: "G", brand: "#1a73e8", src: "poll 1h", via: "Status JSON feed", url: "https://www.google.com/appsstatus/dashboard/",
       platform: true, componentDefs: ["Gmail", "Google Drive", "Google Docs", "Google Sheets", "Google Calendar", "Google Meet", "Google Chat"].map(name => ({ name })),
       state: "ok", since: ago(5 * DAY), msg: "No active incidents", inc: [[5 * DAY, 3 * HR, "warn"]] },
     { id: "github", criticality: "low", name: "GitHub", group: "Public SaaS", mono: "GH", brand: "#24292f", src: "poll 1h", via: "Statuspage API", url: "https://www.githubstatus.com/",
       state: "ok", since: ago(2 * DAY), msg: "All systems operational", inc: [[2 * DAY, 70 * MIN, "crit", true], [8 * DAY, 2 * HR, "warn"], [24 * DAY, 30 * MIN, "warn"]] },
 
-    { id: "jamf", criticality: "high", name: "Jamf Pro", group: "Our platforms", mono: "J", brand: "#3f4a59", src: "api 1h", via: "Jamf Pro API", url: "https://example.jamfcloud.com/",
+    { id: "jamf", tags: ["tier-1"], criticality: "high", name: "Jamf Pro", group: "Our platforms", mono: "J", brand: "#3f4a59", src: "api 1h", via: "Jamf Pro API", url: "https://example.jamfcloud.com/",
       state: "ok", since: ago(26 * DAY), msg: "Health check OK · 1,284 devices checked in within 24h", inc: [[26 * DAY, 20 * MIN, "crit"]] },
     { id: "ninja", name: "NinjaOne", group: "Our platforms", size: "logo", mono: "N1", brand: "#1c6b4a", src: "api 1h", via: "NinjaOne API", url: "https://app.ninjarmm.com/",
       state: "ok", since: ago(15 * DAY), msg: "API reachable · 3 open device alerts", inc: [[15 * DAY, 45 * MIN, "warn"]] },
@@ -584,27 +621,40 @@ function seedChecks() {
 
     { id: "vcenter", name: "vCenter", group: "Infrastructure", mono: "vC", brand: "#1d428a", src: "api 1h", via: "vSphere REST API", url: "https://vcenter.example.local/ui/",
       state: "ok", since: ago(19 * DAY), msg: "3 hosts · 42 VMs · 0 triggered alarms", inc: [[19 * DAY, 6 * HR, "maint"]] },
-    { id: "fs01", name: "FS01", group: "Infrastructure", mono: "FS", brand: "#00597a", src: "webhook", via: "NinjaOne alert webhook", url: "https://app.ninjarmm.com/",
+    { id: "fs01", tags: ["campus"], name: "FS01", group: "Infrastructure", mono: "FS", brand: "#00597a", src: "webhook", via: "NinjaOne alert webhook", url: "https://app.ninjarmm.com/",
       state: "ack", since: ago(72 * MIN), msg: "Disk D: 92% used · snoozed by Brian L.", openState: "ack",
       snooze: { by: "Brian L.", note: "Archiving old scans tonight", until: Date.now() + 168 * MIN, prior: "warn" },
       inc: [[3 * HR, 108 * MIN, "warn"]] },
-    { id: "dc01", criticality: "high", name: "DC01", group: "Infrastructure", mono: "DC", brand: "#00597a", src: "webhook", via: "NinjaOne alert webhook", url: "https://app.ninjarmm.com/",
+    { id: "dc01", tags: ["tier-1", "campus"], criticality: "high", name: "DC01", group: "Infrastructure", mono: "DC", brand: "#00597a", src: "webhook", via: "NinjaOne alert webhook", url: "https://app.ninjarmm.com/",
       state: "ok", since: ago(21 * DAY), msg: "AD DS, DNS and Netlogon running", inc: [[21 * DAY, 25 * MIN, "maint"]] },
-    { id: "web01", criticality: "low", name: "web-01", group: "Infrastructure", mono: "W1", brand: "#4a3b2a", src: "ping 1m", via: "Heartbeat from cron", url: "https://web-01.example.local/",
+    { id: "web01", tags: ["campus"], criticality: "low", name: "web-01", group: "Infrastructure", mono: "W1", brand: "#4a3b2a", src: "ping 1m", via: "Heartbeat from cron", url: "https://web-01.example.local/",
       state: "ok", since: ago(7 * DAY), msg: "Heartbeat on schedule", inc: [[7 * DAY, 15 * MIN, "crit"]] },
-    { id: "veeam", name: "Veeam · Nightly VMs", group: "Infrastructure", mono: "Vm", brand: "#00865f", src: "email", via: "Email alerts, parsed", url: "https://veeam.example.local/",
+    { id: "veeam", tags: ["backup"], name: "Veeam · Nightly VMs", group: "Infrastructure", mono: "Vm", brand: "#00865f", src: "email", via: "Email alerts, parsed", url: "https://veeam.example.local/",
       state: "crit", since: ago(6 * HR + 12 * MIN), msg: "Job 'Nightly-VMs' failed: 2 of 42 VMs. Waiting for a success email.", openState: "crit",
       inc: [[4 * DAY, 4 * HR, "crit"], [16 * DAY, 2 * HR, "crit", true]] },
-    { id: "nas", name: "backup-nas", group: "Infrastructure", mono: "NAS", brand: "#3b3b3b", src: "ping 5m", via: "Heartbeat from cron", url: "https://backup-nas.example.local/",
+    { id: "nas", tags: ["campus", "backup"], name: "backup-nas", group: "Infrastructure", mono: "NAS", brand: "#3b3b3b", src: "ping 5m", via: "Heartbeat from cron", url: "https://backup-nas.example.local/",
       state: "stale", since: ago(14 * MIN), msg: "No heartbeat for 14m (expected every 5m)", openState: "stale",
       inc: [[10 * DAY, 30 * MIN, "stale"]] },
-    { id: "ap3f", name: "AP-3F-East", group: "Infrastructure", mono: "AP", brand: "#2a5d6e", src: "slack", via: "Slack #it-network-alerts", url: "https://app.slack.com/",
+    { id: "ap3f", tags: ["campus", "network"], name: "AP-3F-East", group: "Infrastructure", mono: "AP", brand: "#2a5d6e", src: "slack", via: "Slack #it-network-alerts", url: "https://app.slack.com/",
       state: "crit", since: ago(7 * MIN), msg: "Access point offline (alert posted in #it-network-alerts)", openState: "crit",
       parked: { by: "Brian L.", at: ago(9 * DAY), until: "Dec 22", reason: "Flaps most evenings with no user impact. Replace over winter break." },
       inc: [[52 * MIN, 6 * MIN, "crit"], [31 * MIN, 4 * MIN, "crit"], ...Array.from({ length: 24 }, (_, k) => [(k + 1) * DAY - (k % 3) * HR, (12 + (k * 7) % 30) * MIN, "crit"])] },
     { id: "payroll", name: "Payroll gateway", group: "Finance", sensitivity: "secret", mono: "PY", brand: "#4b3f72", src: "http 15m", via: "HTTP check", url: null,
       state: "ok", since: ago(12 * DAY), msg: "Health endpoint OK", inc: [[12 * DAY, 25 * MIN, "crit"]] },
-    { id: "ups", criticality: "low", name: "UPS · Server room", group: "Infrastructure", mono: "UPS", brand: "#5a4a10", src: "email", via: "Email alerts, parsed", url: "https://ups.example.local/",
+    // Client services (MSP): same cards, with a client name; boards and the Clients view group them.
+    { id: "m365-animas", client: "Animas", label: "Animas tenant", name: "Microsoft 365", group: "Client services", mono: "365", brand: "#c43e1c", src: "poll 1h", via: "Graph service health", url: "https://admin.microsoft.com/#/servicehealth",
+      tags: ["email"], state: "ok", since: ago(4 * DAY), msg: "No open service health incidents", inc: [[4 * DAY, 2 * HR, "warn"]] },
+    { id: "animas-fw", client: "Animas", criticality: "high", name: "Animas firewall", group: "Client services", mono: "FW", brand: "#7a2e2e", src: "ping 1m", via: "ICMP ping", url: null,
+      tags: ["network"], state: "warn", since: ago(18 * MIN), msg: "Packet loss 12% · 84 ms average (threshold 50 ms)", openState: "warn", inc: [[6 * DAY, 25 * MIN, "crit"]] },
+    { id: "animas-web", client: "Animas", criticality: "low", name: "animas.example.com", group: "Client services", mono: "WWW", brand: "#2e5a7a", src: "http 5m", via: "HTTP check", url: "https://animas.example.com/",
+      tags: ["website"], state: "ok", since: ago(13 * DAY), msg: "200 OK · 312 ms · certificate valid 61 days", inc: [[13 * DAY, 10 * MIN, "crit"]] },
+    { id: "animas-backup", client: "Animas", name: "Animas · Cloud backup", group: "Client services", mono: "BK", brand: "#00865f", src: "ping 1d", via: "Heartbeat from backup job", url: null,
+      tags: ["backup"], state: "ok", since: ago(1 * DAY), msg: "Last run 02:10, on schedule", inc: [[9 * DAY, 20 * HR, "stale"]] },
+    { id: "rb-gws", client: "Riverbend Clinic", name: "Google Workspace", label: "Riverbend", group: "Client services", mono: "G", brand: "#1a73e8", src: "poll 1h", via: "Status JSON feed", url: "https://www.google.com/appsstatus/dashboard/",
+      tags: ["email"], state: "ok", since: ago(5 * DAY), msg: "No active incidents", inc: [[5 * DAY, 3 * HR, "warn"]] },
+    { id: "rb-vpn", client: "Riverbend Clinic", name: "Riverbend VPN", group: "Client services", mono: "VPN", brand: "#3d3d6b", src: "tcp 5m", via: "TCP 443 check", url: null,
+      tags: ["network"], state: "maint", since: ago(35 * MIN), msg: "Firmware upgrade window until 22:00", openState: "maint", inc: [[15 * DAY, 15 * MIN, "crit"]] },
+    { id: "ups", tags: ["campus"], criticality: "low", name: "UPS · Server room", group: "Infrastructure", mono: "UPS", brand: "#5a4a10", src: "email", via: "Email alerts, parsed", url: "https://ups.example.local/",
       state: "ok", since: ago(3 * DAY), msg: "On utility power · self-test passed", inc: [[3 * DAY, 20 * MIN, "crit", true], [22 * DAY, 10 * MIN, "warn"]] },
   ];
   for (const s of c) {
@@ -899,9 +949,29 @@ let VIEWS = MODE === "demo" ? DEMO_VIEWS : [];
 let viewId = "it";
 try { viewId = localStorage.getItem("imc.board") || "it"; } catch {}
 const curView = () => VIEWS.find(v => v.id === viewId) || VIEWS[0] || null;
-const inView = (s, v = curView()) => !v || (!v.groups.length && !v.checks.length) || v.checks.includes(s.id) || v.groups.includes(s.group);
-/** The checks on the board being looked at. Everything else (lookups, demo script) uses all checks. */
-const vis = () => checks.filter(c => inView(c));
+const inView = (s, v = curView()) => {
+  if (!v) return true;
+  const cl = (v.clients || []).map(x => x.toLowerCase()), tg = v.tags || [];
+  if (!v.groups.length && !v.checks.length && !cl.length && !tg.length) return true;
+  return v.checks.includes(s.id) || v.groups.includes(s.group) || (!!s.client && cl.includes(s.client.toLowerCase())) || (s.tags || []).some(t => tg.includes(t));
+};
+// ---- type-to-filter: words match name, descriptor, client, group, source and message (vendor refs too);
+// @client and #tag match exactly. It narrows the current board; "Show all" widens it to every board.
+const slug = x => String(x || "").trim().toLowerCase().replace(/\s+/g, "-");
+let q = "", qAll = false;
+try { const u = new URLSearchParams(location.search); q = u.get("q") || ""; qAll = u.get("all") === "1"; } catch {}
+function qTokens() { return q.trim().toLowerCase().split(/\s+/).filter(Boolean); }
+function matchQ(s, toks = qTokens()) {
+  if (!toks.length) return true;
+  const hay = [s.name, s.label, s.client, s.group, s.via, s.src, s.msg, s.parked?.reason, ...(s.tags || []).map(t => "#" + t), ...(s.issues || []).map(i => i.ref)].filter(Boolean).join(" ").toLowerCase();
+  return toks.every(t => t === "@" || t === "#" ? true
+    : t[0] === "@" ? (t === "@in-house" ? !s.client : slug(s.client) === t.slice(1))
+    : t[0] === "#" ? (s.tags || []).includes(t.slice(1))
+    : hay.includes(t));
+}
+const onBoard = s => (qAll && q.trim() ? true : inView(s));
+/** The checks being looked at: the current board, narrowed by the filter. Lookups and the demo script use all checks. */
+const vis = () => checks.filter(c => onBoard(c) && matchQ(c));
 const PRIVATE = ["sensitive", "secret"];
 function shareInfo(v = curView()) {
   if (!v) return { ok: true, blocked: [] };
@@ -1062,6 +1132,100 @@ function tileHTML(s) {
 const rank = s => s.parked ? 0 : STATES[s.state].rank;
 const needsEye = s => !s.parked && ["crit", "warn", "stale", "ack"].includes(s.state);
 const bySeverity = (a, b) => rank(b) - rank(a) || b.since - a.since;
+// ---------- quick look: filter, clients and tags ----------
+function syncQ() {
+  try {
+    const u = new URL(location.href);
+    q.trim() ? u.searchParams.set("q", q.trim()) : u.searchParams.delete("q");
+    qAll && q.trim() ? u.searchParams.set("all", "1") : u.searchParams.delete("all");
+    history.replaceState(null, "", u);
+  } catch {}
+  const box = document.getElementById("search"), inp = document.getElementById("q");
+  if (inp.value !== q) inp.value = q;
+  box.classList.toggle("open", !!q || document.activeElement === inp);
+  document.getElementById("b-search").setAttribute("aria-expanded", String(box.classList.contains("open")));
+}
+/** Chips and tiles toggle one @client / #tag token; anything typed alongside is kept. */
+function setQ(tok, force = false) {
+  const toks = qTokens(), has = !force && toks.includes(tok.toLowerCase());
+  q = (has ? toks.filter(t => t !== tok.toLowerCase()) : [...toks.filter(t => t[0] !== tok[0]), tok.toLowerCase()]).join(" ");
+  boardPage = 0; syncQ(); render();
+}
+function openSearch() {
+  const box = document.getElementById("search"), inp = document.getElementById("q");
+  box.classList.add("open"); document.getElementById("b-search").setAttribute("aria-expanded", "true"); inp.focus(); inp.select();
+}
+function rollupOf(list, by) {
+  const m = new Map();
+  for (const c of list) for (const k of by === "tag" ? (c.tags || []) : [c.client || null]) { if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  return [...m].map(([key, items]) => {
+    const counting = items.filter(c => !c.parked);
+    const state = counting.reduce((w, c) => STATES[c.state].rank > STATES[w].rank ? c.state : w, "ok");
+    const attention = counting.filter(c => c.state !== "ok").sort(bySeverity);
+    const worst = counting.filter(c => c.state === state);
+    const since = state === "ok" ? Math.max(0, ...counting.map(c => c.since)) : Math.min(...worst.map(c => c.since));
+    return { key, state, items, attention, since };
+  }).sort((a, b) => STATES[b.state].rank - STATES[a.state].rank || (a.key === null ? -1 : b.key === null ? 1 : a.key.localeCompare(b.key)));
+}
+const rollTok = (r, by) => by === "tag" ? "#" + r.key : r.key === null ? "@in-house" : "@" + slug(r.key);
+const rollName = (r, by) => by === "tag" ? "#" + r.key : r.key ?? "In-house";
+function filterbarHTML() {
+  // The TV board stays passive: no chips there unless someone is filtering it.
+  if (kiosk || ["log", "platform"].includes(view) || (view === "board" && !q.trim())) return "";
+  const base = checks.filter(onBoard), clients = rollupOf(base, "client"), tags = rollupOf(base, "tag");
+  const toks = qTokens(), named = clients.some(r => r.key !== null);
+  const chip = (r, by) => { const t = rollTok(r, by); return `<button class="chip${by === "tag" ? " tag" : ""}" data-chip="${esc(t)}" aria-pressed="${toks.includes(t)}" title="${esc(rollName(r, by))}: ${STATES[r.state].label.toLowerCase()} · ${r.items.length} service${r.items.length === 1 ? "" : "s"}"><span class="pip" data-state="${r.state}"></span>${esc(rollName(r, by))}</button>`; };
+  let h = "";
+  if (named && view !== "clients") h += `<span class="fb-label">Clients</span>${clients.map(r => chip(r, "client")).join("")}`;
+  if (tags.length && view !== "clients") h += `<span class="fb-label">Tags</span>${tags.map(r => chip(r, "tag")).join("")}`;
+  if (toks.length) {
+    const here = checks.filter(c => inView(c) && matchQ(c)).length, everywhere = checks.filter(c => matchQ(c)).length;
+    const bname = esc(curView()?.name || "this board");
+    h += `<div class="match"><span>${qAll ? `${everywhere} match${everywhere === 1 ? "" : "es"} across all boards` : `${here} match${here === 1 ? "" : "es"} on ${bname}`} for “${esc(q.trim())}”</span>`
+      + (!qAll && everywhere > here ? `<button class="linkbtn" data-qall="1">Show all · ${everywhere - here} more on other boards</button>` : "")
+      + (qAll && VIEWS.length > 1 ? `<button class="linkbtn" data-qall="0">Only ${bname}</button>` : "")
+      + `<button class="linkbtn" data-qclear>Clear filter</button></div>`;
+  }
+  return h;
+}
+function renderFilterbar() {
+  const bar = document.getElementById("filterbar"), html = filterbarHTML();
+  if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+  const any = checks.some(c => c.client) || checks.some(c => (c.tags || []).length);
+  document.getElementById("v-clients").hidden = !any || kiosk;
+}
+function emptyQ() {
+  const more = !qAll && checks.some(c => matchQ(c));
+  return `<p class="empty-q">Nothing on ${esc(curView()?.name || "this board")} matches “${esc(q.trim())}”.${more ? ` <button class="linkbtn" data-qall="1">Show all boards</button>` : ""}</p>`;
+}
+let rollBy = "client";
+function rollTileHTML(r, by) {
+  const st = STATES[r.state], name = rollName(r, by), n = r.items.length, parked = r.items.filter(c => c.parked).length;
+  const mono = by === "tag" ? "#" : (r.key ?? "In house").split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const top = r.attention.slice(0, 3);
+  return `<article class="card ctile" data-roll="${esc(rollTok(r, by))}" data-state="${r.state}" tabindex="0" role="button" aria-label="${esc(name)}: ${st.label}, ${n} services">
+    <div class="c-head">
+      <span class="mono" style="--brand:${by === "tag" ? "#3b4a44" : "#2c4a5e"}">${esc(mono)}</span>
+      <div class="c-title"><h3>${esc(name)}</h3><span class="c-sub">${n} service${n === 1 ? "" : "s"} · ${by === "tag" ? "tag" : r.key === null ? "no client set" : "client"}</span></div>
+    </div>
+    <div class="c-state"><span class="glyph">${st.glyph}</span>${r.state === "ok" ? "ALL OPERATIONAL" : st.label}<span class="dur" data-since="${r.since}" title="Time in this state">${fmtDur(Date.now() - r.since)}</span></div>
+    ${top.length ? `<ul class="attn c-msg">${top.map(c => `<li data-state="${c.state}"><span class="glyph">${STATES[c.state].glyph}</span><span>${esc(c.name)}${c.label ? ` · ${esc(c.label)}` : ""} · ${STATES[c.state].short}</span></li>`).join("")}${r.attention.length > 3 ? `<li>+${r.attention.length - 3} more</li>` : ""}</ul>`
+      : `<p class="c-msg">${n === 1 ? "Its service is" : `All ${n} services are`} operational.</p>`}
+    <div class="leds" aria-hidden="true">${[...r.items].sort(bySeverity).map(c => `<span class="led" data-state="${c.state}"${c.parked ? " data-parked" : ""}></span>`).join("")}</div>
+    <div class="c-foot"><span>${parked ? `${parked} parked` : ""}</span>${kiosk ? "" : `<span>open ›</span>`}</div>
+  </article>`;
+}
+function renderClients() {
+  const list = vis(), hasTags = list.some(c => (c.tags || []).length);
+  if (!hasTags) rollBy = "client";
+  const rolls = rollupOf(list, rollBy);
+  const pick = hasTags && !kiosk && view !== "board" ? `<div class="seg" role="group" aria-label="Group by" style="margin-bottom:14px">${[["client", "By client"], ["tag", "By tag"]].map(([v, l]) => `<button data-rollby="${v}" aria-pressed="${rollBy === v}">${l}</button>`).join("")}</div>` : "";
+  const bad = rolls.filter(r => r.state !== "ok").length;
+  return pick + section(rollBy === "tag" ? "Tags" : "Clients", `${rolls.length}${bad ? ` · ${bad} need attention` : " · all operational"}`,
+    `<div class="grid">${rolls.map(r => rollTileHTML(r, rollBy)).join("")}</div>`);
+}
+const boardLayout = () => kiosk && session?.principal?.view_layout ? session.principal.view_layout : curView()?.layout || "services";
+
 function section(title, count, body) {
   return `<section class="section"><h2 class="section-h"><b>${title}</b>${count != null ? `<span>${count}</span>` : ""}<span class="rule"></span></h2>${body}</section>`;
 }
@@ -1081,6 +1245,7 @@ function quietThreshold() {
 const quietFor = s => s.state === "ok" && !s.parked ? Date.now() - s.since : 0;
 const peakActive = s => !!s.peak && s.state === "ok" && Date.now() - s.peak.at < PEAK_HOLD;
 function cardSize(s) {
+  if (q.trim() && s.size === "logo") return "compact"; // you searched for it: show it
   if (needsEye(s) || (s.state === "maint" && !s.parked) || peakActive(s)) return "full"; // attention always wins
   const pref = s.size || "auto";
   if (pref !== "auto") return pref;
@@ -1187,6 +1352,7 @@ function planBoard(list, { cols, rows }) {
   return { items: [...fixed, ...big], pages, banner: !hot.length };
 }
 function renderBoard() {
+  if (boardLayout() === "clients") return renderClients() + tickerHTML([]);
   const list = vis(), g = boardGeometry();
   const key = `${viewId}|${g.cols}x${g.rows}|${list.length}`;
   if (key !== boardKey) { boardKey = key; boardSlack = 0; }
@@ -1195,10 +1361,12 @@ function renderBoard() {
   if (boardPage >= boardPages) boardPage = 0;
   const items = [...plan.items, ...(plan.pages[boardPage] || [])];
   const html = items.map(({ s, size }) => size === "L" ? cardHTML(s).replace('<article class="card', '<article class="sz-L card') : size === "M" ? miniHTML(s, "sz-M") : microHTML(s)).join("");
-  const tk = changes.length ? changes : [];
   return `<div class="bgrid" id="bgrid" style="--cols:${g.cols};--rowh:${ROW_H}px">
-      ${plan.banner ? `<div class="all-clear sz-banner">ALL SYSTEMS OPERATIONAL</div>` : ""}${html}</div>
-    <div class="ticker" aria-label="Recent changes">${plan.pages.length ? `<span class="tk pager">Quiet services · page ${boardPage + 1} of ${boardPages}</span>` : ""}${tk.length ? tk.map(c => `<span class="tk" data-state="${c.to}">${fmtClock(c.t)} ${esc(c.name)} <i>${STATES[c.to].glyph} ${STATES[c.to].short}</i>${c.to === "ok" ? ` after ${fmtDur(c.dur)}` : ""}</span>`).join("") : `<span class="tk">No changes since this screen loaded.</span>`}</div>`;
+      ${plan.banner ? `<div class="all-clear sz-banner">ALL SYSTEMS OPERATIONAL</div>` : ""}${html}</div>${tickerHTML(plan.pages)}`;
+}
+function tickerHTML(pages) {
+  const tk = changes;
+  return `<div class="ticker" aria-label="Recent changes">${pages.length ? `<span class="tk pager">Quiet services · page ${boardPage + 1} of ${boardPages}</span>` : ""}${tk.length ? tk.map(c => `<span class="tk" data-state="${c.to}">${fmtClock(c.t)} ${esc(c.name)} <i>${STATES[c.to].glyph} ${STATES[c.to].short}</i>${c.to === "ok" ? ` after ${fmtDur(c.dur)}` : ""}</span>`).join("") : `<span class="tk">No changes since this screen loaded.</span>`}</div>`;
 }
 /** Packing can leave gaps the plan didn't count; if the grid still spills, give back a row and redraw. */
 function fitBoard() {
@@ -1225,13 +1393,14 @@ function render() {
   if (view === "expired") { renderExpired(); return; }
   if (view === "log") { renderTop(); renderLog(); return; }
   if (view === "platform") { renderTop(); renderPlatform(); return; }
+  renderFilterbar();
   const before = new Map([...main.querySelectorAll("[data-id]")].map(el => [el.dataset.id, el.getBoundingClientRect()]));
-  main.innerHTML = view === "cards" ? renderCards() : view === "list" ? renderList() : renderBoard();
+  main.innerHTML = view === "clients" ? renderClients() : !vis().length && q.trim() ? emptyQ() : view === "cards" ? renderCards() : view === "list" ? renderList() : renderBoard();
   renderTop();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (const el of main.querySelectorAll("[data-id]")) {
     const s = checks.find(c => c.id === el.dataset.id);
-    if (s.flash) { el.classList.add("flash"); el.addEventListener("animationend", () => el.classList.remove("flash"), { once: true }); }
+    if (s?.flash) { el.classList.add("flash"); el.addEventListener("animationend", () => el.classList.remove("flash"), { once: true }); }
     const b = before.get(el.dataset.id); if (!b || reduce) continue;
     const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
     if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)" });
@@ -1293,6 +1462,18 @@ function renderPanel() {
         <div class="seg" role="group" aria-label="Card size">${[["auto", "Auto"], ["full", "Full"], ["compact", "Small"], ["logo", "Logo only"]].map(([v, l]) =>
           `<button data-size="${v}" aria-pressed="${(s.size || "auto") === v}">${l}</button>`).join("")}</div>
         <p class="small">${{ auto: `Full while it needs attention; small after ${fmtDur(QUIET_AFTER).split(" ")[0]} without trouble.`, full: "Always full size.", compact: "Small card unless it needs attention.", logo: "Just the logo, in the Minimized tray. Comes back full size when it needs attention." }[s.size || "auto"]} Applies for everyone.</p></div>` : ""}
+      ${MODE === "public" || kiosk ? "" : `<div><h4 class="p-sub">Client and tags</h4>
+        <div class="tag-list">${s.client ? `<button class="chip" data-ptok="@${esc(slug(s.client))}" title="Show this client's services"><span class="pip" data-state="${rollupOf(checks.filter(c => c.client === s.client), "client")[0]?.state || "ok"}"></span>${esc(s.client)}</button>` : `<span class="small">No client</span>`}
+          ${(s.tags || []).map(t => `<button class="chip tag" data-ptok="#${esc(t)}" title="Show services tagged ${esc(t)}">#${esc(t)}</button>`).join("")}
+          ${canManage() ? `<button class="linkbtn" id="p-tags" aria-expanded="false" aria-controls="tag-form">Edit</button>` : ""}</div>
+        ${canManage() ? `<form class="park-form" id="tag-form" hidden style="margin-top:10px">
+          <label class="field"><span>Client</span><input id="tag-client" maxlength="60" list="tag-clients" value="${esc(s.client || "")}" placeholder="e.g. Animas (blank for none)"></label>
+          <datalist id="tag-clients">${[...new Set(checks.map(c => c.client).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join("")}</datalist>
+          <label class="field"><span>Tags, separated by spaces or commas</span><input id="tag-tags" value="${esc((s.tags || []).join(" "))}" placeholder="e.g. campus-north tier-1 email"></label>
+          <p class="small">Boards that show a client or tag pick this service up right away. Tags are lowercase; spaces inside a tag become dashes.</p>
+          <p class="err" id="tag-err" role="alert"></p>
+          <div class="actions"><button class="btn primary" type="submit">Save</button></div>
+        </form>` : ""}</div>`}
       <div id="p-incidents"><h4 class="p-sub">Incidents</h4><p class="small">Loading…</p></div>
       <div><h4 class="p-sub">History · 4 weeks, newest at right</h4>${histHTML(s, "wide")}</div>
       <div><h4 class="p-sub">Signal log</h4><ol class="log">${s.log.slice(0, 40).map(e => `<li data-state="${e.state}"><time>${fmtStamp(e.t)}</time><span class="glyph">${STATES[e.state].glyph}</span><span class="m">${esc(e.m)}<span class="o">${esc(e.o)}</span></span></li>`).join("")}</ol></div>
@@ -1328,6 +1509,21 @@ function renderPanel() {
     toast(size === "logo" ? `${s.name} minimized to its logo. It returns full size if it needs attention.` : `${s.name}: ${b.textContent.toLowerCase()} size.`);
   });
   if ($("p-plat")) $("p-plat").onclick = () => { closePanel(); openPlatform(s.id); };
+  p.querySelectorAll("[data-ptok]").forEach(b => b.onclick = () => { closePanel(); setQ(b.dataset.ptok, true); if (!["cards", "list", "board"].includes(view)) setView("cards"); });
+  if ($("p-tags")) $("p-tags").onclick = e => { const f = $("tag-form"); f.hidden = !f.hidden; e.currentTarget.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("tag-tags").focus(); };
+  if ($("tag-form")) $("tag-form").onsubmit = async e => {
+    e.preventDefault();
+    const client = $("tag-client").value.trim() || null;
+    const tags = [...new Set($("tag-tags").value.split(/[,\s]+/).map(t => t.trim().toLowerCase().replace(/^#/, "")).filter(Boolean))];
+    const bad = tags.find(t => !/^[a-z0-9][a-z0-9._-]{0,31}$/.test(t));
+    if (bad) { $("tag-err").textContent = `"${bad}" isn't a tag: use letters, digits, dots, dashes or underscores (up to 32).`; return; }
+    if (tags.length > 20) { $("tag-err").textContent = "At most 20 tags."; return; }
+    try {
+      if (MODE === "live") { await api(`checks/${s.id}/meta`, { method: "PUT", body: { client, tags } }); await loadLive(); }
+      else { s.client = client || undefined; s.tags = tags; s.log.unshift({ t: Date.now(), state: s.state, m: `Client set to ${client || "none"}, tags ${tags.length ? tags.map(t => "#" + t).join(" ") : "none"}, by you`, o: "Mission Control" }); render(); }
+      toast(`${s.name}: ${client ? `client ${client}` : "no client"}${tags.length ? `, ${tags.map(t => "#" + t).join(" ")}` : ""}.`);
+    } catch (err) { $("tag-err").textContent = err.message; }
+  };
   if ($("p-park")) $("p-park").onclick = e => { const f = $("park-form"); f.hidden = !f.hidden; e.currentTarget.setAttribute("aria-expanded", String(!f.hidden)); if (!f.hidden) $("park-reason").focus(); };
   if ($("park-form")) $("park-form").onsubmit = e => {
     e.preventDefault();
@@ -1748,21 +1944,44 @@ function closePanel() {
 
 // --- events
 document.getElementById("main").addEventListener("click", e => {
+  const roll = e.target.closest("[data-roll]");
+  if (roll && !kiosk) { setQ(roll.dataset.roll, true); setView("cards"); return; }
+  const qa = e.target.closest("[data-qall]");
+  if (qa) { qAll = qa.dataset.qall === "1"; syncQ(); render(); return; }
   const plat = e.target.closest("[data-plat]");
   if (plat) { openPlatform(plat.dataset.plat); return; }
   if (e.target.closest("[data-stop]")) return;
   const el = e.target.closest("[data-id]"); if (el) openPanel(el.dataset.id);
 });
 document.getElementById("main").addEventListener("keydown", e => {
+  const roll = e.target.closest("[data-roll]");
+  if (roll && !kiosk && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setQ(roll.dataset.roll, true); setView("cards"); return; }
   const el = e.target.closest("[data-id]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPanel(el.dataset.id); }
 });
 document.getElementById("scrim").onclick = closePanel;
+{
+  const inp = document.getElementById("q"), box = document.getElementById("search");
+  document.getElementById("b-search").onclick = () => box.classList.contains("open") && !q ? (box.classList.remove("open"), document.getElementById("b-search").setAttribute("aria-expanded", "false")) : openSearch();
+  let qT; inp.oninput = () => { clearTimeout(qT); qT = setTimeout(() => { q = inp.value; boardPage = 0; if (!q.trim()) qAll = false; syncQ(); render(); }, 120); };
+  inp.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); q = ""; qAll = false; inp.value = ""; inp.blur(); syncQ(); render(); } };
+  inp.onblur = () => syncQ();
+  document.getElementById("filterbar").addEventListener("click", e => {
+    const c = e.target.closest("[data-chip]"); if (c) return setQ(c.dataset.chip);
+    const a = e.target.closest("[data-qall]"); if (a) { qAll = a.dataset.qall === "1"; syncQ(); return render(); }
+    if (e.target.closest("[data-qclear]")) { q = ""; qAll = false; syncQ(); render(); }
+  });
+  document.getElementById("main").addEventListener("click", e => {
+    const b = e.target.closest("[data-rollby]"); if (b) { rollBy = b.dataset.rollby; render(); }
+  });
+  syncQ();
+}
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && openId) closePanel();
   else if (e.key === "Escape") closeAllow();
   if (e.target.closest("input,textarea")) return;
   if (kiosk || view === "pair") return;
-  if (e.key === "1") setView("cards"); if (e.key === "2") setView("list"); if (e.key === "3") setView("board"); if (e.key === "4") setView("log");
+  if (e.key === "1") setView("cards"); if (e.key === "2") setView("list"); if (e.key === "3") setView("board"); if (e.key === "4") setView("log"); if (e.key === "5" && !document.getElementById("v-clients").hidden) setView("clients");
+  if (e.key === "/") { e.preventDefault(); openSearch(); }
   if ((e.key === "f" || e.key === "F") && view === "board") document.documentElement.requestFullscreen?.().catch(() => {});
 });
 let wake = null;

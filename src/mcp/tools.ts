@@ -9,6 +9,8 @@ import { redact } from "../connectors/fetch.ts";
 import { secretRefs, type Vault } from "../secrets/vault.ts";
 import type { Engine } from "../engine/engine.ts";
 import type { Runner } from "../engine/runner.ts";
+import { rollup } from "../engine/rollup.ts";
+import { normTag } from "../connectors/schema.ts";
 import { getIncident, incidentMarkdown, listIncidents } from "../engine/incidents.ts";
 import { addFromCatalog, duplicateConnector, publicEntry, searchCatalog, type CatalogEntry } from "../catalog/catalog.ts";
 
@@ -46,10 +48,38 @@ export function buildMcpServer(ctx: ToolContext): McpServer {
 
   server.registerTool("list_connectors", {
     title: "List connectors",
-    description: "Connectors you are cleared to see, with driver, source (repo/custom/draft), enabled flag and current state.",
-  }, async () => text(engine.checks()
+    description: "Connectors you are cleared to see, with driver, source (repo/custom/draft), enabled flag, client, tags and current state. Optionally only one client or tag.",
+    inputSchema: { client: z.string().optional(), tag: z.string().optional() },
+  }, async ({ client, tag }) => text(engine.checks()
     .filter(r => canSee(p, r.connector))
-    .map(r => ({ id: r.id, name: r.connector.name, label: r.connector.label, client: r.connector.client, driver: r.connector.driver, source: r.source, enabled: !!r.enabled, state: engine.state(r.id)?.state, sensitivity: r.connector.sensitivity }))));
+    .filter(r => !client || r.connector.client?.toLowerCase() === client.toLowerCase())
+    .filter(r => !tag || (r.connector.tags ?? []).includes(normTag(tag)))
+    .map(r => ({ id: r.id, name: r.connector.name, label: r.connector.label, client: r.connector.client, tags: r.connector.tags ?? [], driver: r.connector.driver, source: r.source, enabled: !!r.enabled, state: engine.state(r.id)?.state, sensitivity: r.connector.sensitivity }))));
+
+  server.registerTool("tag_connector", {
+    title: "Set a service's client and tags",
+    description: "Sets the client (organization) and/or tags on a service. Boards that show a client or tag pick it up straight away. Tags are short lowercase words such as \"animas\", \"campus-north\" or \"tier-1\". Omitted fields stay as they are; pass client \"\" to clear it. add_tags/remove_tags edit the list instead of replacing it.",
+    inputSchema: { id: z.string(), client: z.string().max(60).optional(), tags: z.array(z.string()).max(20).optional(), add_tags: z.array(z.string()).optional(), remove_tags: z.array(z.string()).optional() },
+  }, async ({ id, client, tags, add_tags, remove_tags }) => {
+    const denied = need("manage_connectors"); if (denied) return denied;
+    const c = engine.connector(id);
+    if (!c || !canSee(p, c)) return fail(`No connector "${id}".`);
+    let next = tags ?? c.tags ?? [];
+    if (add_tags) next = [...next, ...add_tags];
+    if (remove_tags) { const drop = remove_tags.map(normTag); next = next.filter(t => !drop.includes(normTag(t))); }
+    try {
+      engine.setMeta(id, { client: client === undefined ? c.client ?? null : client || null, tags: next }, `${p.kind}:${p.name}`);
+      audit(engine.db, `${p.kind}:${p.name}`, "check.meta", id);
+      const after = engine.connector(id)!;
+      return text({ id, client: after.client ?? null, tags: after.tags });
+    } catch (err) { return fail((err as Error).message); }
+  });
+
+  server.registerTool("client_overview", {
+    title: "Overall status per client or tag",
+    description: "One line per client (or per tag): the worst current state of its services, how many there are, and which need attention. Services without a client are grouped as key null (in-house).",
+    inputSchema: { by: z.enum(["client", "tag"]).optional() },
+  }, async ({ by }) => text(rollup(engine, p, by ?? "client")));
 
   server.registerTool("get_connector", {
     title: "Get a connector",
@@ -116,7 +146,7 @@ export function buildMcpServer(ctx: ToolContext): McpServer {
   server.registerTool("add_from_catalog", {
     title: "Add a service from the library",
     description: "Creates a live card from a library entry. Give a label (descriptor, e.g. \"Students tenant\") and a client for MSP use. Pass only non-secret params; secret params become empty credential slots for a person to fill in the web UI.",
-    inputSchema: { entry: z.string(), label: z.string().optional(), client: z.string().optional(), params: z.record(z.string(), z.string()).optional(),
+    inputSchema: { entry: z.string(), label: z.string().optional(), client: z.string().optional(), params: z.record(z.string(), z.string()).optional(), tags: z.array(z.string()).max(20).optional(),
       sensitivity: z.enum(["public", "guest", "viewer", "sensitive", "secret"]).optional(), criticality: z.enum(["high", "normal", "low"]).optional() },
   }, async ({ entry, ...input }) => {
     const denied = need("manage_connectors"); if (denied) return denied;
@@ -133,14 +163,14 @@ export function buildMcpServer(ctx: ToolContext): McpServer {
   server.registerTool("duplicate_connector", {
     title: "Duplicate a card for another tenant or client",
     description: "Copies an existing connector with a new descriptor and/or client, e.g. a second Microsoft 365 tenant. The copy gets its own empty credential slots unless share_credentials is true.",
-    inputSchema: { id: z.string(), label: z.string().optional(), client: z.string().optional(), share_credentials: z.boolean().optional() },
+    inputSchema: { id: z.string(), label: z.string().optional(), client: z.string().optional(), tags: z.array(z.string()).max(20).optional(), share_credentials: z.boolean().optional() },
   }, async ({ id, ...input }) => {
     const denied = need("manage_connectors"); if (denied) return denied;
     const c = engine.connector(id);
     if (!c || !canSee(p, c)) return fail(`No connector "${id}".`);
     try {
       const r = duplicateConnector(engine, vault, id, input, p);
-      return text({ added: r.connector.id, label: r.connector.label, client: r.connector.client, missing_credentials: r.missing_credentials });
+      return text({ added: r.connector.id, label: r.connector.label, client: r.connector.client, tags: r.connector.tags, missing_credentials: r.missing_credentials });
     } catch (err) { return fail((err as Error).message); }
   });
 

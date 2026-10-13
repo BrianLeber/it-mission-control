@@ -300,3 +300,50 @@ test("MSP over MCP: add a client's Microsoft 365 from the library, duplicate a c
   assert.equal(app.vault.reveal("microsoft_365_tku_client_secret"), "typed-in-ui");
   assert.equal((await call("/api/catalog", { cookie: await signIn("tech", "tech-password-123") })).status, 403);
 });
+
+test("tags and the client roll-up: admins tag, boards follow tags, everyone sees only their own services", async () => {
+  const admin = await signIn("admin", "admin-password-123"), tech = await signIn("tech", "tech-password-123");
+  assert.equal((await call("/api/checks/jamf/meta", { method: "PUT", cookie: tech, body: { tags: ["campus"] } })).status, 403, "technicians can't change scope");
+  assert.equal((await call("/api/checks/payroll/meta", { method: "PUT", cookie: admin, body: { tags: ["campus"] } })).status, 404, "a service you can't see can't be tagged");
+  const set = await call("/api/checks/jamf/meta", { method: "PUT", cookie: admin, body: { client: "TKU", tags: ["Campus", "tier-1"] } });
+  assert.deepEqual(set.data, { client: "TKU", tags: ["campus", "tier-1"] });
+  assert.equal((await call("/api/checks/jamf/meta", { method: "PUT", cookie: admin, body: { tags: ["a b/c"] } })).status, 400);
+  const card = (await call("/api/checks", { cookie: tech })).data.checks.find((c: any) => c.id === "jamf");
+  assert.deepEqual([card.client, card.tags], ["TKU", ["campus", "tier-1"]]);
+
+  const roll = (await call("/api/rollup", { cookie: tech })).data.rollup;
+  assert.ok(roll.some((r: any) => r.key === "TKU" && r.services >= 1));
+  assert.ok(!JSON.stringify(roll).includes("payroll"), "secret services never reach the roll-up for people who can't see them");
+  assert.deepEqual((await call("/api/rollup?by=tag", { cookie: tech })).data.rollup.map((r: any) => r.key), ["campus", "tier-1"]);
+
+  // A board by tag, laid out as client tiles, shared to a screen.
+  const { data: v } = await call("/api/views", { method: "POST", cookie: admin, body: { name: "Campus", tags: ["campus"], layout: "clients" } });
+  assert.deepEqual([v.tags, v.layout], [["campus"], "clients"]);
+  assert.equal((await call("/api/views", { method: "POST", cookie: admin, body: { name: "Bad", layout: "pie" } })).status, 400);
+  const { data: code } = await call("/api/boards/codes", { method: "POST", cookie: admin, body: { name: "Campus TV", view_id: v.id } });
+  const screen = (await call("/api/boards/redeem", { method: "POST", body: { code: code.code } })).cookie;
+  assert.deepEqual(ids((await call("/api/checks", { cookie: screen })).data), ["jamf"]);
+  assert.equal((await call("/api/session", { cookie: screen })).data.principal.view_layout, "clients");
+  assert.deepEqual((await call("/api/rollup", { cookie: screen })).data.rollup.map((r: any) => r.key), ["TKU"]);
+
+  // Tagging a secret service into a shared board would make it unshareable.
+  const fin = await signIn("fin", "fin-password-1234");
+  assert.equal((await call("/api/checks/payroll/meta", { method: "PUT", cookie: fin, body: { tags: ["campus"] } })).status, 403, "fin is a viewer");
+  app.engine.setMeta("payroll", { client: null, tags: ["campus"] }, "test");
+  assert.equal((await call("/api/views", { cookie: admin })).data.views.find((x: any) => x.id === v.id).shareable, false);
+  assert.deepEqual(ids((await call("/api/checks", { cookie: screen })).data), ["jamf"], "the screen's clearance still hides it");
+  app.engine.setMeta("payroll", { client: null, tags: [] }, "test");
+
+  // Over MCP.
+  const { data: tok } = await call("/api/tokens", { method: "POST", cookie: admin, body: { name: "Claude", scopes: ["view", "manage_connectors"] } });
+  const rpc = async (name: string, args: unknown) => {
+    const res = await fetch(base + "/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.token}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) });
+    const j = await res.json() as any;
+    return j.result.isError ? j.result.content[0].text : JSON.parse(j.result.content[0].text);
+  };
+  assert.deepEqual(await rpc("tag_connector", { id: "github", add_tags: ["campus"] }), { id: "github", client: null, tags: ["campus"] });
+  assert.deepEqual((await rpc("list_connectors", { tag: "Campus" })).map((c: any) => c.id).sort(), ["github", "jamf"]);
+  assert.match(await rpc("tag_connector", { id: "payroll", tags: ["x"] }), /No connector/);
+  assert.ok((await rpc("client_overview", {})).some((r: any) => r.key === "TKU"));
+});

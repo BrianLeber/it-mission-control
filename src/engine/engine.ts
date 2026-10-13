@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
 import { tx, type DB } from "../db/index.ts";
-import type { Connector } from "../connectors/schema.ts";
+import { TAG_RE, normTag, type Connector } from "../connectors/schema.ts";
 import { STATE_RANK, worst, type Issue, type IssueState, type Observation, type Parked, type Relevance, type Snooze, type State } from "../model.ts";
 import { parseDuration } from "../util/duration.ts";
 
@@ -59,13 +59,31 @@ export class Engine extends EventEmitter {
     });
   }
 
+  // Client and tags set in the UI (check_meta) win over the connector file, everywhere:
+  // access checks and board scope read the same merged connector the UI shows.
   connector(id: string): Connector | undefined {
-    const r = this.db.prepare("SELECT def FROM checks WHERE id = ?").get(id) as { def: string } | undefined;
-    return r ? JSON.parse(r.def) : undefined;
+    const r = this.db.prepare(`SELECT c.def, m.client AS m_client, m.tags AS m_tags, m.check_id AS m_id FROM checks c
+      LEFT JOIN check_meta m ON m.check_id = c.id WHERE c.id = ?`).get(id) as MetaRow | undefined;
+    return r ? withMeta(r) : undefined;
   }
   checks(): (CheckRow & { connector: Connector })[] {
-    return (this.db.prepare("SELECT id, def, source, enabled FROM checks ORDER BY id").all() as unknown as CheckRow[])
-      .map(r => ({ ...r, connector: JSON.parse(r.def) as Connector }));
+    return (this.db.prepare(`SELECT c.id, c.def, c.source, c.enabled, m.client AS m_client, m.tags AS m_tags, m.check_id AS m_id FROM checks c
+      LEFT JOIN check_meta m ON m.check_id = c.id ORDER BY c.id`).all() as unknown as (CheckRow & MetaRow)[])
+      .map(({ m_client, m_tags, m_id, ...r }) => ({ ...r, connector: withMeta({ def: r.def, m_client, m_tags, m_id }) }));
+  }
+  /** Sets a check's client and tags (both, as given). Pass client null for none. */
+  setMeta(checkId: string, meta: { client: string | null; tags: string[] }, by: string, now = Date.now()) {
+    if (!this.connector(checkId)) throw new UserError("No such check");
+    const client = meta.client?.trim().slice(0, 60) || null;
+    const tags = [...new Set(meta.tags.map(normTag))];
+    const bad = tags.find(t => !TAG_RE.test(t));
+    if (bad !== undefined) throw new UserError(`"${bad}" isn't a tag: use 1-32 letters, digits, dots, dashes or underscores`);
+    if (tags.length > 20) throw new UserError("At most 20 tags");
+    this.db.prepare(`INSERT INTO check_meta (check_id, client, tags, by, at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(check_id) DO UPDATE SET client = excluded.client, tags = excluded.tags, by = excluded.by, at = excluded.at`)
+      .run(checkId, client, JSON.stringify(tags), by, now);
+    this.event(checkId, this.state(checkId)?.state ?? "ok", `Client set to ${client ?? "none"}, tags ${tags.length ? tags.map(t => "#" + t).join(" ") : "none"}, by ${by}`, "Mission Control", now);
+    this.emit("event", { type: "updated", checkId } satisfies EngineEvent);
   }
   state(id: string): StateRow | undefined {
     return this.db.prepare("SELECT * FROM check_state WHERE check_id = ?").get(id) as StateRow | undefined;
@@ -478,4 +496,13 @@ function fmt(ms: number): string {
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
   return h < 48 ? `${h}h${m % 60 ? ` ${m % 60}m` : ""}` : `${Math.floor(h / 24)}d`;
+}
+
+interface MetaRow { def: string; m_client: string | null; m_tags: string | null; m_id: string | null }
+function withMeta(r: MetaRow): Connector {
+  const c = JSON.parse(r.def) as Connector;
+  c.tags ??= [];
+  if (!r.m_id) return c;
+  const { client: _drop, ...rest } = c;
+  return { ...rest, ...(r.m_client ? { client: r.m_client } : {}), tags: JSON.parse(r.m_tags ?? "[]") };
 }

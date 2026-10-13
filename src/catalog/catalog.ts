@@ -102,7 +102,7 @@ function fill(v: unknown, values: Record<string, string>): unknown {
 }
 
 export interface AddInput {
-  label?: string; client?: string; params?: Record<string, string>;
+  label?: string; client?: string; params?: Record<string, string>; tags?: string[];
   sensitivity?: string; criticality?: string;
 }
 
@@ -128,6 +128,7 @@ export function addFromCatalog(engine: Engine, vault: Vault, e: CatalogEntry, in
     id, name: e.name, ...(label ? { label } : {}), ...(client ? { client } : {}), catalog: e.id,
     ...(e.icon ? { icon: e.icon } : {}), ...(e.link ? { link: fill(e.link, values) } : {}),
     sensitivity, ...(input.criticality ? { criticality: input.criticality } : {}),
+    ...(Array.isArray(input.tags) && input.tags.length ? { tags: input.tags } : {}),
   };
   const v = validateConnector(def);
   if (!v.ok) throw new UserError(`That doesn't make a valid connector: ${v.errors.join("; ")}`);
@@ -147,7 +148,7 @@ export function addFromCatalog(engine: Engine, vault: Vault, e: CatalogEntry, in
  * Copies an existing card for another tenant or client ("Microsoft 365 · Students").
  * By default the copy gets its own empty credential slots; shared credentials are opt-in.
  */
-export function duplicateConnector(engine: Engine, vault: Vault, sourceId: string, input: { label?: string; client?: string; share_credentials?: boolean }, by: Principal) {
+export function duplicateConnector(engine: Engine, vault: Vault, sourceId: string, input: { label?: string; client?: string; tags?: string[]; share_credentials?: boolean }, by: Principal) {
   const src = engine.connector(sourceId);
   if (!src) throw new UserError(`No connector "${sourceId}"`);
   const label = input.label?.trim() || undefined, client = input.client?.trim() || src.client;
@@ -165,7 +166,7 @@ export function duplicateConnector(engine: Engine, vault: Vault, sourceId: strin
     }
     options = JSON.parse(json);
   }
-  const copy: Connector = { ...src, id, label, client, options };
+  const copy: Connector = { ...src, id, label, client, options, ...(Array.isArray(input.tags) ? { tags: input.tags } : {}) };
   const v = validateConnector(copy);
   if (!v.ok) throw new UserError(v.errors.join("; "));
   engine.syncConnectors([v.connector], "custom");

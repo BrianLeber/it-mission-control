@@ -50,7 +50,8 @@ npm run cli -- poll connectors/templates/front-queue.yaml    # see what it would
 | | |
 |---|---|
 | **Source library** | **+ Add service** opens 60 documented sources: SaaS status pages, ISP and DNS checks, cellular heartbeats, Cloudflare, websites and certificates, ping/TCP, Uptime Kuma, Bluesky and Mastodon. Pick one, fill in its few fields, and it's live. |
-| **Instances and clients** | Any card can carry a descriptor ("Students tenant") and a client ("Animas"). *Duplicate* copies a card for another tenant or client with its own credentials. Boards can show one client. |
+| **Instances and clients** | Any card can carry a descriptor ("Students tenant"), a client ("Animas") and tags (`tier-1`, `campus-north`). *Duplicate* copies a card for another tenant or client with its own credentials. Boards can show clients or tags; the **Clients** view (key `5`) is a meta-board with one tile per client, and a TV can show it too. |
+| **Quick look** | The magnifier (or `/`) filters the current view as you type: names, vendor references, `@client`, `#tag`. Chips under the header do the same in one click. **Show all** widens the filter past the current board. |
 | **Incidents** | Each alert is a record with the vendor's reference (e.g. SP1489449), timeline and notes. Track an open one, and it's archived automatically when it closes; archive closed ones to keep them past 90 days. The **Log** view (key `4`) searches them all. |
 | **Card sizes** | Auto-focus gives attention full cards. Services quiet for 7 days shrink to small cards with uptime; *Logo only* tucks one into a tray. Anything that needs attention comes back full size. Density adapts to how many services you watch. |
 | **Platforms** | Microsoft 365, Google Workspace and similar get a page with a card per part. Mark parts you don't use (e.g. Teams) and their incidents stop lighting the board but are still recorded. |

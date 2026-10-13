@@ -7,6 +7,12 @@ const duration = z.union([z.string(), z.number()]).transform((v, ctx) => {
   catch (e) { ctx.addIssue({ code: "custom", message: (e as Error).message }); return z.NEVER; }
 });
 
+/** Tags are short lowercase words: "animas", "campus-north", "tier-1". Spaces become dashes. */
+export const TAG_RE = /^[a-z0-9][a-z0-9._-]{0,31}$/;
+export const normTag = (t: string) => t.trim().toLowerCase().replace(/\s+/g, "-");
+export const TagList = z.array(z.string().transform(normTag).refine(t => TAG_RE.test(t), "tags are 1-32 letters, digits, dots, dashes or underscores"))
+  .max(20).transform(ts => [...new Set(ts)]);
+
 /** The common envelope every connector file shares. `options` is checked by the driver. */
 export const ConnectorSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, "lowercase letters, digits and dashes, 2-63 chars"),
@@ -15,6 +21,8 @@ export const ConnectorSchema = z.object({
   label: z.string().min(1).max(60).optional(),
   /** MSP use: the organization this belongs to. Boards can show one client. */
   client: z.string().min(1).max(60).optional(),
+  /** Free tags for quick-look filtering and boards: site, tier, team, contract… */
+  tags: TagList.default([]),
   /** The library entry it was added from, if any. */
   catalog: z.string().max(80).optional(),
   group: z.string().min(1).max(40).default("Other"),

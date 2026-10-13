@@ -359,6 +359,38 @@ board* showing everything.
 6. Revoke removes a screen immediately. A board that screens still show can't be deleted.
    Redeeming codes is rate-limited per address.
 
+### Clients, tags and quick look
+
+For MSPs and multi-campus IT, every service can carry a **client** (the organization it
+belongs to, e.g. *Animas*) and up to 20 **tags** (`campus-north`, `tier-1`, `email`). Both
+are set in the connector file, from the card's panel (*Client and tags → Edit*) or by an
+assistant over MCP (`tag_connector`). Values set in the UI override the file's.
+
+- **Boards by client or tag.** A board is any mix of groups, services, clients and tags:
+  *Animas board* = client Animas; *Tier 1* = tag `tier-1`. Tagging a service puts it on
+  every board that shows that tag, straight away, so changing tags needs the same permission
+  as changing connectors (dashboard admin and up). Sharing rules still apply: a tag that
+  pulls a private service onto a board makes that board unshareable.
+- **The Clients view** (key `5`) is the meta-board: one tile per client, the same size as a
+  service card, bordered with the worst state among that client's services. The tile lists
+  what needs attention and has one LED per service. Parked services don't colour the tile:
+  they're explained. Services with no client roll up as **In-house**. *By tag* gives the same
+  tiles per tag. Clicking a tile opens that client's services.
+- **Clients layout for a TV.** A board can be laid out as `clients` instead of `services`,
+  so a NOC screen shows one tile per client and stays readable however many services there
+  are.
+- **Type to filter.** The magnifier in the header (or `/`) opens a filter that narrows the
+  current view as you type. Words match name, descriptor, client, group, source, message
+  and vendor references (`SP1489449`); `@animas` matches a client exactly, `#tier-1` a tag,
+  `@in-house` services with no client. Client and tag **chips** under the header, each lit
+  with its worst state, toggle those tokens. The filter applies to the board you're on;
+  when other boards have more matches, **Show all** widens it to everything you're cleared
+  to see. The filter is kept in the URL (`?q=@animas`), so a quick look can be bookmarked.
+  Searching for a service shown as a logo brings it back as a small card.
+- **Never a leak.** The roll-up (`GET /api/rollup`, MCP `client_overview`) is built only from
+  services the viewer can see. A client whose services are all hidden from you has no tile,
+  and a secret outage never colours a tile for someone without that clearance.
+
 Typing on a TV remote is clumsy, so we can add the reverse flow later: the TV shows the code
 and the admin types it on their laptop. The same token model supports both.
 
@@ -604,6 +636,7 @@ down-detector anyone can open.
 | **2. Our platforms** | Jamf, NinjaOne (API and webhook), Front snapshots, vCenter, using the templates. Snooze, park and false alarm already work against the live engine |
 | **3. Slack + email** | Slack alert channels first, then email. Tier 0 rules, open and close on follow-up, needs-review queue |
 | **4. Smarts** | System 1 classifier, rule suggestions from false alarms, daily and weekly digest, auto-focus cooldown and pins, impact weighting |
+| **2b. MSP** ✅ | Clients and tags on any service, boards by client or tag, the Clients meta-board and TV layout, type-to-filter with Show all, duplicate-for-a-client, MCP tagging |
 | **5. User side** (stretch) | Per-user views and filters, ack notes and handoff, notifications that link to the card instead of repeating the alert |
 
 ## 10. Decisions and open questions

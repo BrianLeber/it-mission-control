@@ -16,6 +16,7 @@ import { parseConnectorYaml } from "../connectors/registry.ts";
 import { UserError, type Engine, type EngineEvent } from "../engine/engine.ts";
 import type { Runner } from "../engine/runner.ts";
 import { visibleChecks } from "../engine/views.ts";
+import { rollup } from "../engine/rollup.ts";
 import { deleteView, getView, privateChecks, saveView, viewsFor } from "../engine/boards.ts";
 import { addFromCatalog, duplicateConnector, publicEntry, searchCatalog, type CatalogEntry } from "../catalog/catalog.ts";
 import { getIncident, incidentMarkdown, listIncidents, type IncidentStatus } from "../engine/incidents.ts";
@@ -61,6 +62,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     principal: c.principal.kind === "anonymous" ? null : {
       kind: c.principal.kind, name: c.principal.name, role: c.principal.role, clearance: c.principal.clearance,
       view_name: (c.principal as Principal & { viewName?: string }).viewName ?? null,
+      view_layout: (c.principal as Principal & { viewLayout?: string }).viewLayout ?? null,
       permissions: PERMISSIONS.filter(x => can(c.principal, x)),
     },
     board_expired: c.boardExpired,
@@ -128,6 +130,21 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
   route("POST", "/api/incidents/:id/track", c => { const i = incident(c.principal, c.params.id); engine.trackIssue(i.id, c.body?.on !== false, actor(c.principal)); return { ok: true }; }, "operate");
   route("POST", "/api/incidents/:id/archive", c => { const i = incident(c.principal, c.params.id); engine.archiveIssue(i.id, c.body?.on !== false, actor(c.principal)); return { ok: true }; }, "operate");
   route("POST", "/api/incidents/:id/resolve", c => { const i = incident(c.principal, c.params.id); engine.resolveIssue(i.id, actor(c.principal), c.body?.note ? String(c.body.note) : undefined); return { ok: true }; }, "operate");
+  // Client and tags decide which boards show a service, so changing them is a connector change.
+  route("PUT", "/api/checks/:id/meta", c => {
+    const conn = visible(c.principal, c.params.id);
+    const tags = Array.isArray(c.body?.tags) ? c.body.tags.map(String) : conn.tags ?? [];
+    const client = c.body && "client" in c.body ? (c.body.client === null ? null : String(c.body.client)) : conn.client ?? null;
+    engine.setMeta(conn.id, { client, tags }, actor(c.principal));
+    audit(db, actor(c.principal), "check.meta", conn.id, { client, tags });
+    const after = engine.connector(conn.id)!;
+    return { client: after.client ?? null, tags: after.tags };
+  }, "manage_connectors");
+  route("GET", "/api/rollup", c => {
+    if (c.principal.kind === "anonymous" && !publicBoard()) throw new AccessError("Sign in required", 401);
+    const by = c.url.searchParams.get("by") === "tag" ? "tag" : "client";
+    return { now: Date.now(), by, rollup: rollup(engine, c.principal, by) };
+  }, "view");
   route("PUT", "/api/checks/:id/display", c => { const conn = visible(c.principal, c.params.id); engine.setSize(conn.id, String(c.body?.size ?? ""), actor(c.principal)); return { ok: true }; }, "operate");
   // A person's own report: confirmed problems the vendor hasn't posted, or our own systems.
   route("POST", "/api/checks/:id/report", c => {
@@ -177,8 +194,9 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     return { ...createPairCode(db, c.principal, String(c.body?.name ?? ""), "viewer", v.id), view: { id: v.id, name: v.name } };
   }, "manage_boards");
   route("GET", "/api/views", c => ({ views: viewsFor(engine, c.principal) }), "view");
-  route("POST", "/api/views", c => saveView(db, c.principal, { name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks, clients: c.body?.clients }), "manage_boards");
-  route("PUT", "/api/views/:id", c => saveView(db, c.principal, { id: c.params.id, name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks, clients: c.body?.clients }), "manage_boards");
+  const viewBody = (b: Record<string, unknown> | undefined) => ({ name: b?.name as string, groups: b?.groups, checks: b?.checks, clients: b?.clients, tags: b?.tags, layout: b?.layout });
+  route("POST", "/api/views", c => saveView(db, c.principal, viewBody(c.body)), "manage_boards");
+  route("PUT", "/api/views/:id", c => saveView(db, c.principal, { id: c.params.id, ...viewBody(c.body) }), "manage_boards");
   route("DELETE", "/api/views/:id", c => { deleteView(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");
   route("POST", "/api/boards/:id/reauthorize", c => { reauthorizeBoard(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");
   route("DELETE", "/api/boards/:id", c => { revokeBoard(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");

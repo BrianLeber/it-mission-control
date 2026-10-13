@@ -212,6 +212,18 @@ const MIGRATIONS: string[] = [
   -- MSP: a board can show one or more clients' services.
   ALTER TABLE board_views ADD COLUMN clients TEXT NOT NULL DEFAULT '[]';
   `,
+  // Client and tags set in the web UI or over MCP; they override the connector file's.
+  `
+  CREATE TABLE check_meta (
+    check_id TEXT PRIMARY KEY REFERENCES checks(id) ON DELETE CASCADE,
+    client TEXT,
+    tags TEXT NOT NULL DEFAULT '[]',
+    by TEXT,
+    at INTEGER NOT NULL
+  );
+  ALTER TABLE board_views ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE board_views ADD COLUMN layout TEXT NOT NULL DEFAULT 'services';
+  `,
 ];
 
 export function openDb(path: string): DB {

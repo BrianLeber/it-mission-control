@@ -56,13 +56,16 @@ export interface Principal {
   /** API tokens are limited to these permissions on top of the role. */
   scopes?: Permission[];
   /** Screens show one board: only these checks or groups (both empty = everything in clearance). */
-  board?: { checks: string[]; groups: string[]; clients?: string[] };
+  board?: BoardScope;
 }
+/** What a board shows: services matching ANY listed id, group, client or tag. All empty = everything. */
+export interface BoardScope { checks: string[]; groups: string[]; clients?: string[]; tags?: string[] }
 
 export interface Classified {
   id?: string;
   group?: string;
   client?: string;
+  tags?: string[];
   sensitivity: Level;
   /** Selective access: when non-empty, the viewer must belong to at least one of these groups. */
   groups?: string[];
@@ -84,10 +87,11 @@ export function can(p: Principal, perm: Permission): boolean {
 /** Services that make a board unshareable: knowing they exist is itself sensitive. */
 export const PRIVATE_LEVELS: Level[] = ["sensitive", "secret"];
 
-export const inBoard = (b: { checks: string[]; groups: string[]; clients?: string[] }, item: Classified) => {
-  const clients = b.clients ?? [];
-  if (!b.checks.length && !b.groups.length && !clients.length) return true;
-  return (!!item.id && b.checks.includes(item.id)) || (!!item.group && b.groups.includes(item.group)) || (!!item.client && clients.includes(item.client));
+export const inBoard = (b: BoardScope, item: Classified) => {
+  const clients = (b.clients ?? []).map(c => c.toLowerCase()), tags = b.tags ?? [];
+  if (!b.checks.length && !b.groups.length && !clients.length && !tags.length) return true;
+  return (!!item.id && b.checks.includes(item.id)) || (!!item.group && b.groups.includes(item.group))
+    || (!!item.client && clients.includes(item.client.toLowerCase())) || (item.tags ?? []).some(t => tags.includes(t));
 };
 
 export function canSee(p: Principal, item: Classified): boolean {

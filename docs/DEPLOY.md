@@ -112,13 +112,18 @@ unless you want each tenant's admin alerts (a later email or webhook source).
 
 ## 6. Boards and the TV
 
-1. **Boards:** the IT board shows everything you can see. Add more (IR, a client) with
-   `POST /api/views` for now; a board editor in the UI is next on the list.
-2. **TV:** open `https://status.example.edu/pair` on the TV, then on your laptop pick the
+1. **Clients and tags:** give each client's services a client name (and any tags, e.g.
+   `tier-1`, `campus-north`) from the card panel's *Client and tags*, or ask the assistant
+   to tag them. The **Clients** view then shows one tile per client.
+2. **Boards:** the IT board shows everything you can see. Add more (IR, one per client, a
+   client overview for the NOC TV) with `POST /api/views`, e.g.
+   `{"name": "Animas board", "clients": ["Animas"]}` or
+   `{"name": "Clients overview", "layout": "clients"}`; a board editor in the UI is next.
+3. **TV:** open `https://status.example.edu/pair` on the TV, then on your laptop pick the
    board and click **Share board**. Type the code (like `K7Q-4MZ`, valid 10 minutes, one use) on the TV. The screen
    stays signed in for 30 days, and **Screens** lists it with a *Reauthorize* button. Boards that include
    sensitive or secret services can't be shared to a screen.
-3. Browser on the TV: full screen (`F`), sleep off, and set it to open `/board` on start.
+4. Browser on the TV: full screen (`F`), sleep off, and set it to open `/board` on start.
 
 ## 7. Build sources with an AI assistant (MCP)
 
@@ -157,8 +162,10 @@ For a room that has lived with alert noise in Slack and Front.
    never light the board. *False alarm* on the flaky access point.
 5. **What vendors don't tell you (1 min).** *Report issue* for something users see that
    no status page admits (the Sway example). It stays lit until IT resolves it.
-6. **MSP view (2 min).** The library, adding a card for a client, duplicating a tenant
-   card with a descriptor. Boards per client; Share board to a TV with a code.
+6. **MSP view (2 min).** The **Clients** view: one tile per client, coloured by its worst
+   service. Click Animas to see only its services; type `/` and a vendor reference or
+   `#tier-1` to find anything. Then the library, adding a card for a client, duplicating a
+   tenant card, and Share board to a TV with a code.
 7. **What's next (1 min).** Ticket and device snapshots, email sources, a weekly summary.
 
 If the network won't cooperate on the day, the [public demo](../prototype/index.html)
