@@ -1,0 +1,164 @@
+# Cloud, hosting and developer services.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Developer & cloud
+entries:
+- id: github
+  name: GitHub
+  pattern: statuspage
+  how: 'GitHub''s public status page: incidents, maintenance and components.'
+  link: https://www.githubstatus.com/
+  icon:
+    mono: GH
+    color: '#24292f'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://www.githubstatus.com/api/v2/summary.json
+    platform: true
+- id: aws
+  name: AWS
+  pattern: rss
+  how: 'AWS Health Dashboard RSS: recent posts that don''t read as resolved.'
+  link: https://health.aws.amazon.com/health/status
+  icon:
+    mono: AWS
+    color: '#232f3e'
+  connector:
+    driver: rss
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.aws.amazon.com/rss/all.rss
+      window: 12h
+- id: azure
+  name: Microsoft Azure
+  pattern: rss
+  how: 'Azure status RSS: active incidents across regions.'
+  link: https://azure.status.microsoft/en-us/status
+  icon:
+    mono: Az
+    color: '#0078d4'
+  connector:
+    driver: rss
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://azure.status.microsoft/en-us/status/feed/
+      window: 12h
+- id: google-cloud
+  name: Google Cloud
+  pattern: vendor-api
+  how: Google Cloud incident feed, per product.
+  link: https://status.cloud.google.com/
+  icon:
+    mono: GC
+    color: '#1967d2'
+  connector:
+    driver: google-incidents
+    sensitivity: public
+    every: 15m
+    platform: true
+    options:
+      url: https://status.cloud.google.com/incidents.json
+      base: https://status.cloud.google.com/
+- id: digitalocean
+  name: DigitalOcean
+  pattern: statuspage
+  how: 'DigitalOcean''s public status page: incidents, maintenance and components.'
+  link: https://status.digitalocean.com/
+  icon:
+    mono: DO
+    color: '#0069ff'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.digitalocean.com/api/v2/summary.json
+- id: datadog
+  name: Datadog
+  pattern: statuspage
+  how: 'Datadog''s public status page: incidents, maintenance and components.'
+  link: https://status.datadoghq.com/
+  icon:
+    mono: DD
+    color: '#632ca6'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.datadoghq.com/api/v2/summary.json
+- id: netlify
+  name: Netlify
+  pattern: statuspage
+  how: 'Netlify''s public status page: incidents, maintenance and components.'
+  link: https://www.netlifystatus.com/
+  icon:
+    mono: Nf
+    color: '#00a2a6'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://www.netlifystatus.com/api/v2/summary.json
+- id: vercel
+  name: Vercel
+  pattern: statuspage
+  how: 'Vercel''s public status page: incidents, maintenance and components.'
+  link: https://www.vercel-status.com/
+  icon:
+    mono: V
+    color: '#111111'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://www.vercel-status.com/api/v2/summary.json
+- id: npm
+  name: npm
+  pattern: statuspage
+  how: 'npm''s public status page: incidents, maintenance and components.'
+  link: https://status.npmjs.org/
+  icon:
+    mono: npm
+    color: '#cb3837'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.npmjs.org/api/v2/summary.json
+- id: claude
+  name: Claude
+  pattern: statuspage
+  how: 'Claude''s public status page: incidents, maintenance and components.'
+  link: https://status.claude.com/
+  icon:
+    mono: Cl
+    color: '#b4542f'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.claude.com/api/v2/summary.json
+- id: discord
+  name: Discord
+  pattern: statuspage
+  how: 'Discord''s public status page: incidents, maintenance and components.'
+  link: https://discordstatus.com/
+  icon:
+    mono: Dc
+    color: '#5865f2'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://discordstatus.com/api/v2/summary.json

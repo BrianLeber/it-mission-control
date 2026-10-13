@@ -1,0 +1,239 @@
+# Collaboration and productivity services.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Collaboration & productivity
+entries:
+- id: microsoft-365
+  name: Microsoft 365
+  pattern: tenant-api
+  how: 'Service health for your tenant from Microsoft Graph: incidents and advisories per service, with Microsoft''s
+    IDs (e.g. SP1489449).'
+  docs: 'Needs an Entra ID app registration with the Microsoft Graph application permission ServiceHealth.Read.All
+    (admin consent) and a client secret. One instance per tenant: for an MSP, add it once per client; for two tenants
+    in the same region, one is usually enough.'
+  link: https://admin.microsoft.com/#/servicehealth
+  icon:
+    mono: '365'
+    color: '#c43e1c'
+  params:
+  - key: tenant_id
+    label: Tenant ID
+    placeholder: 00000000-0000-0000-0000-000000000000
+  - key: client_id
+    label: Application (client) ID
+  - key: client_secret
+    label: Client secret
+    secret: true
+  connector:
+    driver: ms-graph-service-health
+    sensitivity: viewer
+    every: 15m
+    criticality: high
+    platform: true
+    options:
+      tenant_id: '{{tenant_id}}'
+      client_id: '{{client_id}}'
+      client_secret: '{{client_secret}}'
+    components:
+    - name: Exchange Online
+    - name: SharePoint Online
+    - name: OneDrive for Business
+    - name: Microsoft Teams
+    - name: Microsoft 365 apps
+    - name: Sway
+    - name: Microsoft Forms
+    - name: Planner
+- id: google-workspace
+  name: Google Workspace
+  pattern: vendor-api
+  how: Google's public Workspace incident feed, per product (Gmail, Drive, Meet…).
+  docs: 'No credentials. The feed is global, not per tenant: two Workspace accounts in the same region share one
+    card. Mark products you don''t use as not used on its platform page.'
+  link: https://www.google.com/appsstatus/dashboard/
+  icon:
+    mono: G
+    color: '#1a73e8'
+  connector:
+    driver: google-incidents
+    sensitivity: public
+    every: 15m
+    criticality: high
+    platform: true
+    options:
+      url: https://www.google.com/appsstatus/dashboard/incidents.json
+      base: https://www.google.com/appsstatus/dashboard/
+    components:
+    - name: Gmail
+    - name: Google Drive
+    - name: Google Docs
+    - name: Google Sheets
+    - name: Google Calendar
+    - name: Google Meet
+    - name: Google Chat
+- id: slack
+  name: Slack
+  pattern: vendor-api
+  how: 'Slack''s status API: active incidents, outages and notices.'
+  link: https://slack-status.com/
+  icon:
+    mono: Sl
+    color: '#611f69'
+  connector:
+    driver: slack-status
+    sensitivity: public
+    every: 15m
+- id: zoom
+  name: Zoom
+  pattern: statuspage
+  how: 'Zoom''s public status page: incidents, maintenance and components.'
+  link: https://status.zoom.us/
+  icon:
+    mono: Zm
+    color: '#0b5cff'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.zoom.us/api/v2/summary.json
+    platform: true
+- id: dropbox
+  name: Dropbox
+  pattern: statuspage
+  how: 'Dropbox''s public status page: incidents, maintenance and components.'
+  link: https://status.dropbox.com/
+  icon:
+    mono: Db
+    color: '#0061fe'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.dropbox.com/api/v2/summary.json
+- id: box
+  name: Box
+  pattern: statuspage
+  how: 'Box''s public status page: incidents, maintenance and components.'
+  link: https://status.box.com/
+  icon:
+    mono: Bx
+    color: '#0061d5'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.box.com/api/v2/summary.json
+- id: atlassian-jira
+  name: Atlassian · Jira
+  pattern: statuspage
+  how: 'Atlassian · Jira''s public status page: incidents, maintenance and components.'
+  link: https://jira-software.status.atlassian.com/
+  icon:
+    mono: Ji
+    color: '#0052cc'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://jira-software.status.atlassian.com/api/v2/summary.json
+- id: atlassian-confluence
+  name: Atlassian · Confluence
+  pattern: statuspage
+  how: 'Atlassian · Confluence''s public status page: incidents, maintenance and components.'
+  link: https://confluence.status.atlassian.com/
+  icon:
+    mono: Cf
+    color: '#1868db'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://confluence.status.atlassian.com/api/v2/summary.json
+- id: miro
+  name: Miro
+  pattern: statuspage
+  how: 'Miro''s public status page: incidents, maintenance and components.'
+  link: https://status.miro.com/
+  icon:
+    mono: Mi
+    color: '#c9a400'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.miro.com/api/v2/summary.json
+- id: smartsheet
+  name: Smartsheet
+  pattern: statuspage
+  how: 'Smartsheet''s public status page: incidents, maintenance and components.'
+  link: https://status.smartsheet.com/
+  icon:
+    mono: Ss
+    color: '#0b347d'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.smartsheet.com/api/v2/summary.json
+- id: figma
+  name: Figma
+  pattern: statuspage
+  how: 'Figma''s public status page: incidents, maintenance and components.'
+  link: https://status.figma.com/
+  icon:
+    mono: Fg
+    color: '#a259ff'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.figma.com/api/v2/summary.json
+- id: notion
+  name: Notion
+  pattern: statuspage
+  how: 'Notion''s public status page: incidents, maintenance and components.'
+  link: https://www.notion-status.com/
+  icon:
+    mono: N
+    color: '#2f2f2f'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://www.notion-status.com/api/v2/summary.json
+- id: loom
+  name: Loom
+  pattern: statuspage
+  how: 'Loom''s public status page: incidents, maintenance and components.'
+  link: https://status.loom.com/
+  icon:
+    mono: Lm
+    color: '#625df5'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.loom.com/api/v2/summary.json
+- id: calendly
+  name: Calendly
+  pattern: statuspage
+  how: 'Calendly''s public status page: incidents, maintenance and components.'
+  link: https://status.calendly.com/
+  icon:
+    mono: Ca
+    color: '#006bff'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.calendly.com/api/v2/summary.json

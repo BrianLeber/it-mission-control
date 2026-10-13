@@ -10,12 +10,13 @@ import { secretRefs, type Vault } from "../secrets/vault.ts";
 import type { Engine } from "../engine/engine.ts";
 import type { Runner } from "../engine/runner.ts";
 import { getIncident, incidentMarkdown, listIncidents } from "../engine/incidents.ts";
+import { addFromCatalog, duplicateConnector, publicEntry, searchCatalog, type CatalogEntry } from "../catalog/catalog.ts";
 
 // MCP tools for building connectors with any LLM client.
 // The assistant can read docs, validate, dry-run and save DRAFTS, and ask for credential slots.
 // It can never read a credential value or enable a connector: a person does that in the web UI.
 
-export interface ToolContext { engine: Engine; runner: Runner; vault: Vault; principal: Principal }
+export interface ToolContext { engine: Engine; runner: Runner; vault: Vault; principal: Principal; catalog?: CatalogEntry[] }
 
 const text = (v: unknown) => ({ content: [{ type: "text" as const, text: typeof v === "string" ? v : JSON.stringify(v, null, 2) }] });
 const fail = (msg: string) => ({ content: [{ type: "text" as const, text: msg }], isError: true });
@@ -48,7 +49,7 @@ export function buildMcpServer(ctx: ToolContext): McpServer {
     description: "Connectors you are cleared to see, with driver, source (repo/custom/draft), enabled flag and current state.",
   }, async () => text(engine.checks()
     .filter(r => canSee(p, r.connector))
-    .map(r => ({ id: r.id, name: r.connector.name, driver: r.connector.driver, source: r.source, enabled: !!r.enabled, state: engine.state(r.id)?.state, sensitivity: r.connector.sensitivity }))));
+    .map(r => ({ id: r.id, name: r.connector.name, label: r.connector.label, client: r.connector.client, driver: r.connector.driver, source: r.source, enabled: !!r.enabled, state: engine.state(r.id)?.state, sensitivity: r.connector.sensitivity }))));
 
   server.registerTool("get_connector", {
     title: "Get a connector",
@@ -103,6 +104,44 @@ export function buildMcpServer(ctx: ToolContext): McpServer {
     engine.syncConnectors([c], "draft");
     audit(engine.db, `${p.kind}:${p.name}`, "connector.draft", c.id);
     return text({ saved: true, id: c.id, status: "draft (disabled)", next: "Ask an admin to review it under Connectors and enable it. Add any missing credentials under Settings → Credentials." });
+  });
+
+  // ----- the source library: vetted templates, so adding from it is live straight away -----
+  server.registerTool("search_catalog", {
+    title: "Search the source library",
+    description: "Documented, ready-made sources (status pages, tenant APIs, ping/TCP/DNS/TLS checks, heartbeats, Uptime Kuma, social). Filter by text or category.",
+    inputSchema: { q: z.string().optional(), category: z.string().optional() },
+  }, async ({ q, category }) => text(searchCatalog(ctx.catalog ?? [], q, category).map(publicEntry)));
+
+  server.registerTool("add_from_catalog", {
+    title: "Add a service from the library",
+    description: "Creates a live card from a library entry. Give a label (descriptor, e.g. \"Students tenant\") and a client for MSP use. Pass only non-secret params; secret params become empty credential slots for a person to fill in the web UI.",
+    inputSchema: { entry: z.string(), label: z.string().optional(), client: z.string().optional(), params: z.record(z.string(), z.string()).optional(),
+      sensitivity: z.enum(["public", "guest", "viewer", "sensitive", "secret"]).optional(), criticality: z.enum(["high", "normal", "low"]).optional() },
+  }, async ({ entry, ...input }) => {
+    const denied = need("manage_connectors"); if (denied) return denied;
+    const e = (ctx.catalog ?? []).find(x => x.id === entry);
+    if (!e) return fail(`No library entry "${entry}". Use search_catalog.`);
+    try {
+      const r = addFromCatalog(engine, vault, e, input, p, { allowSecrets: false });
+      return text({ added: r.connector.id, name: r.connector.name, label: r.connector.label, client: r.connector.client,
+        missing_credentials: r.missing_credentials,
+        next: r.missing_credentials.length ? `The card shows "waiting for credentials" until someone fills ${r.missing_credentials.join(", ")} under Settings → Credentials.` : "It polls within a few seconds." });
+    } catch (err) { return fail((err as Error).message); }
+  });
+
+  server.registerTool("duplicate_connector", {
+    title: "Duplicate a card for another tenant or client",
+    description: "Copies an existing connector with a new descriptor and/or client, e.g. a second Microsoft 365 tenant. The copy gets its own empty credential slots unless share_credentials is true.",
+    inputSchema: { id: z.string(), label: z.string().optional(), client: z.string().optional(), share_credentials: z.boolean().optional() },
+  }, async ({ id, ...input }) => {
+    const denied = need("manage_connectors"); if (denied) return denied;
+    const c = engine.connector(id);
+    if (!c || !canSee(p, c)) return fail(`No connector "${id}".`);
+    try {
+      const r = duplicateConnector(engine, vault, id, input, p);
+      return text({ added: r.connector.id, label: r.connector.label, client: r.connector.client, missing_credentials: r.missing_credentials });
+    } catch (err) { return fail((err as Error).message); }
   });
 
   server.registerTool("list_incidents", {

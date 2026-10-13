@@ -30,6 +30,14 @@ function isLinkLocal(ip: string): boolean {
   return v6.startsWith("fe80:") || v6 === "fd00:ec2::254";
 }
 
+/** Refuses cloud-metadata and link-local targets for any network probe (HTTP, TCP, TLS, ping). */
+export async function assertSafeHost(hostname: string, allowLinkLocal = false) {
+  if (allowLinkLocal) return;
+  const host = hostname.replace(/^\[|\]$/g, "");
+  const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map(a => a.address);
+  if (addrs.some(isLinkLocal)) throw new Error(`Blocked link-local address for ${hostname}`);
+}
+
 /**
  * fetch() with a timeout, a body cap, and a guard against cloud metadata addresses.
  * Private ranges stay allowed on purpose: internal servers are legitimate targets.
@@ -37,11 +45,7 @@ function isLinkLocal(ip: string): boolean {
 export const safeFetch: SafeFetch = async (url, opts = {}) => {
   const u = new URL(url);
   if (!["http:", "https:"].includes(u.protocol)) throw new Error(`Unsupported protocol ${u.protocol}`);
-  if (!opts.allowLinkLocal) {
-    const host = u.hostname.replace(/^\[|\]$/g, "");
-    const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map(a => a.address);
-    if (addrs.some(isLinkLocal)) throw new Error(`Blocked link-local address for ${u.hostname}`);
-  }
+  await assertSafeHost(u.hostname, opts.allowLinkLocal);
   const started = Date.now();
   const res = await fetch(u, {
     method: opts.method ?? "GET",

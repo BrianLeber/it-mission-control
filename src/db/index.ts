@@ -208,6 +208,10 @@ const MIGRATIONS: string[] = [
   ALTER TABLE boards ADD COLUMN view_id TEXT;
   ALTER TABLE pair_codes ADD COLUMN view_id TEXT;
   `,
+  `
+  -- MSP: a board can show one or more clients' services.
+  ALTER TABLE board_views ADD COLUMN clients TEXT NOT NULL DEFAULT '[]';
+  `,
 ];
 
 export function openDb(path: string): DB {

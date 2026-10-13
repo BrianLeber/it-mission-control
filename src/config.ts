@@ -8,6 +8,7 @@ export const config = {
   host: process.env.IMC_HOST ?? "0.0.0.0",
   db: process.env.IMC_DB ?? resolve(root, "data/imc.db"),
   connectorsDir: process.env.IMC_CONNECTORS ?? resolve(root, "connectors"),
+  catalogDir: process.env.IMC_CATALOG ?? resolve(root, "catalog"),
   secretKeyFile: process.env.IMC_SECRET_KEY_FILE ?? resolve(root, "data/secret.key"),
   secretKeyEnv: process.env.IMC_SECRET_KEY,
   uiFile: resolve(root, "prototype/index.html"),

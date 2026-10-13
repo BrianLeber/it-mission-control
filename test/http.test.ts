@@ -30,7 +30,7 @@ const fakeFetch: SafeFetch = async (url, opts = {}) => {
 };
 
 let server: Server, base = "";
-const app = boot({ db: ":memory:", connectorsDir: dir, key: randomBytes(32), fetch: fakeFetch });
+const app = boot({ db: ":memory:", connectorsDir: dir, catalogDir: join(import.meta.dirname, "..", "catalog"), key: randomBytes(32), fetch: fakeFetch });
 
 before(async () => {
   await createUser(app.db, { username: "admin", password: "admin-password-123", role: "instance_admin" });
@@ -260,4 +260,43 @@ test("card size is shared and needs operate; demo connectors say so", async () =
   assert.equal(gh.demo, false);
   const board = await call("/api/checks/github/display", { method: "PUT", body: { size: "full" } });
   assert.notEqual(board.status, 200);
+});
+
+test("MSP over MCP: add a client's Microsoft 365 from the library, duplicate a card, scope a board to the client", async () => {
+  const admin = await signIn("admin", "admin-password-123");
+  const { data: tok } = await call("/api/tokens", { method: "POST", cookie: admin, body: { name: "Claude", scopes: ["view", "manage_connectors"] } });
+  const rpc = async (name: string, args: unknown) => {
+    const res = await fetch(base + "/mcp", { method: "POST", headers: { authorization: `Bearer ${tok.token}`, "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) });
+    const j = await res.json() as any;
+    return { error: j.result.isError, data: j.result.isError ? j.result.content[0].text : JSON.parse(j.result.content[0].text) };
+  };
+  const found = (await rpc("search_catalog", { q: "microsoft 365" })).data;
+  assert.equal(found[0].id, "microsoft-365");
+  assert.ok(found[0].params.some((p: any) => p.key === "client_secret" && p.secret));
+  const added = (await rpc("add_from_catalog", { entry: "microsoft-365", client: "Animas", label: "Main tenant", params: { tenant_id: "t-animas", client_id: "c-animas" } })).data;
+  assert.equal(added.added, "microsoft-365-animas-main-tenant");
+  assert.deepEqual(added.missing_credentials, ["microsoft_365_animas_main_tenant_client_secret"]);
+  assert.match((await rpc("add_from_catalog", { entry: "microsoft-365", client: "X", params: { tenant_id: "t", client_id: "c", client_secret: "nope" } })).data, /Don't send/);
+  const dup = (await rpc("duplicate_connector", { id: "github", client: "Animas" })).data;
+  assert.equal(dup.client, "Animas");
+
+  // The added card waits for its credential, visibly.
+  await call(`/api/checks/${added.added}/poll`, { method: "POST", cookie: admin });
+  const card = (await call("/api/checks", { cookie: admin })).data.checks.find((c: any) => c.id === added.added);
+  assert.equal(card.state, "stale");
+  assert.match(card.msg, /waiting for credentials/);
+  assert.deepEqual([card.label, card.client], ["Main tenant", "Animas"]);
+
+  // An Animas-only board, shared to a screen, shows only Animas services.
+  const { data: v } = await call("/api/views", { method: "POST", cookie: admin, body: { name: "Animas board", clients: ["Animas"] } });
+  const { data: code } = await call("/api/boards/codes", { method: "POST", cookie: admin, body: { name: "Animas TV", view_id: v.id } });
+  const screen = (await call("/api/boards/redeem", { method: "POST", body: { code: code.code } })).cookie;
+  assert.deepEqual(ids((await call("/api/checks", { cookie: screen })).data), [dup.added, added.added].sort());
+
+  // From the web UI, credentials typed at add time go straight to the vault.
+  const ui = await call("/api/catalog/microsoft-365/add", { method: "POST", cookie: admin, body: { client: "TKU", params: { tenant_id: "t", client_id: "c", client_secret: "typed-in-ui" } } });
+  assert.deepEqual(ui.data.missing_credentials, []);
+  assert.equal(app.vault.reveal("microsoft_365_tku_client_secret"), "typed-in-ui");
+  assert.equal((await call("/api/catalog", { cookie: await signIn("tech", "tech-password-123") })).status, 403);
 });

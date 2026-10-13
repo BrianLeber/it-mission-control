@@ -27,6 +27,8 @@ export interface CheckView {
   platform: boolean;
   demo: boolean;
   size: string;
+  label: string | null;
+  client: string | null;
   criticality: string;
   components: { name: string; relevance: string; note?: string; state: string; open: number; summary: string | null }[];
   sensitivity?: string;
@@ -38,7 +40,8 @@ export function srcLabel(c: Connector): string {
   if (c.driver === "webhook") return "webhook";
   if (c.driver === "heartbeat") return `ping ${fmtEvery(c.every)}`;
   if (c.driver === "json") return `api ${fmtEvery(c.every)}`;
-  if (c.driver === "http") return `http ${fmtEvery(c.every)}`;
+  if (["http", "tcp", "dns", "tls-cert", "ping"].includes(c.driver)) return `${c.driver === "tls-cert" ? "cert" : c.driver} ${fmtEvery(c.every)}`;
+  if (c.driver === "manual") return "reported";
   return `poll ${fmtEvery(c.every)}`;
 }
 
@@ -76,7 +79,7 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
       issues: engine.openIssues(c.id).map(i => ({ id: i.id, ref: i.ref ?? null, summary: i.summary, state: i.state, openedAt: i.opened_at, tracked: !!i.tracked_at,
         components: JSON.parse(i.components ?? "[]"), manual: !!i.manual, ignored: !!i.ignored })),
       platform: c.platform || c.components.length > 0,
-      demo: c.demo, size: engine.size(c.id), criticality: c.criticality,
+      demo: c.demo, size: engine.size(c.id), criticality: c.criticality, label: c.label ?? null, client: c.client ?? null,
       components: c.platform || c.components.length ? componentStates(engine, c.id) : [],
       ...(opts.includeSensitivity ? { sensitivity: c.sensitivity } : {}),
     });

@@ -1,0 +1,75 @@
+# Device management and RMM platforms.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Device management
+entries:
+- id: jamf-cloud
+  name: Jamf Cloud
+  pattern: statuspage
+  how: 'Jamf Cloud''s public status page: incidents, maintenance and components.'
+  link: https://status.jamf.com/
+  icon:
+    mono: J
+    color: '#3f4a59'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.jamf.com/api/v2/summary.json
+  docs: The vendor's status for Jamf Cloud as a whole. Pair it with "Jamf Pro health check" for your own instance.
+- id: jamf-pro-health
+  name: Jamf Pro health check
+  pattern: http
+  how: 'Your Jamf Pro instance''s built-in health check (/healthCheck.html): empty when healthy, problems listed
+    otherwise.'
+  docs: No credentials. One instance per Jamf Pro server or client.
+  icon:
+    mono: J
+    color: '#3f4a59'
+  params:
+  - key: instance
+    label: Jamf Pro address
+    placeholder: yourorg.jamfcloud.com
+  link: https://{{instance}}/
+  connector:
+    driver: json
+    sensitivity: viewer
+    every: 5m
+    criticality: high
+    options:
+      url: https://{{instance}}/healthCheck.html
+      rules:
+      - path: $.length
+        op: '>'
+        value: 0
+        state: crit
+        summary: Health check reports {{$.length}} problem(s)
+      ok_summary: Health check OK
+- id: kandji
+  name: Kandji
+  pattern: statuspage
+  how: 'Kandji''s public status page: incidents, maintenance and components.'
+  link: https://status.kandji.io/
+  icon:
+    mono: K
+    color: '#1f2a2e'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.kandji.io/api/v2/summary.json
+- id: ninjaone-alerts
+  name: NinjaOne alerts
+  pattern: webhook
+  how: NinjaOne pushes alerts here by webhook; each alert opens, and its reset clears.
+  docs: After adding, copy the webhook URL and bearer token from the card's panel (admins only) into a NinjaOne
+    notification channel.
+  icon:
+    mono: N1
+    color: '#1c6b4a'
+  connector:
+    driver: webhook
+    sensitivity: viewer
+    platform: true

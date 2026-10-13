@@ -1,0 +1,185 @@
+# Internet links, DNS, ISPs and cellular. Carriers rarely publish machine-readable status, so most of these measure from your side.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Network & internet
+entries:
+- id: dns-cloudflare
+  name: Cloudflare DNS (1.1.1.1)
+  pattern: dns
+  how: Resolves a name through 1.1.1.1 from this server.
+  icon:
+    mono: '1.1'
+    color: '#c35a00'
+  params:
+  - key: name
+    label: Name to look up
+    default: example.com
+  connector:
+    driver: dns
+    sensitivity: public
+    every: 5m
+    options:
+      name: '{{name}}'
+      resolver: 1.1.1.1
+      slow_ms: 300
+- id: dns-google
+  name: Google Public DNS (8.8.8.8)
+  pattern: dns
+  how: Resolves a name through 8.8.8.8 from this server.
+  icon:
+    mono: '8.8'
+    color: '#1a73e8'
+  params:
+  - key: name
+    label: Name to look up
+    default: example.com
+  connector:
+    driver: dns
+    sensitivity: public
+    every: 5m
+    options:
+      name: '{{name}}'
+      resolver: 8.8.8.8
+      slow_ms: 300
+- id: dns-quad9
+  name: Quad9 DNS (9.9.9.9)
+  pattern: dns
+  how: Resolves a name through 9.9.9.9 from this server.
+  icon:
+    mono: Q9
+    color: '#d9254c'
+  params:
+  - key: name
+    label: Name to look up
+    default: example.com
+  connector:
+    driver: dns
+    sensitivity: public
+    every: 5m
+    options:
+      name: '{{name}}'
+      resolver: 9.9.9.9
+      slow_ms: 300
+- id: internet-reachability
+  name: Internet reachability
+  pattern: tcp
+  how: Opens a connection to a well-known anchor (default 1.1.1.1:443). If this fails while internal checks pass,
+    the internet link is the problem.
+  icon:
+    mono: NET
+    color: '#2f4f6f'
+  params:
+  - key: host
+    label: Anchor host
+    default: 1.1.1.1
+  - key: port
+    label: Port
+    default: '443'
+  connector:
+    driver: tcp
+    sensitivity: viewer
+    every: 1m
+    fast_every: 1m
+    criticality: high
+    options:
+      host: '{{host}}'
+      port: '{{port}}'
+      slow_ms: 150
+- id: isp-gateway
+  name: ISP gateway
+  pattern: ping
+  how: 'Pings your ISP''s next hop (or your edge router''s WAN gateway): packet loss and latency.'
+  docs: Use the first hop beyond your firewall (traceroute shows it). Add one per circuit, with the ISP and circuit
+    as the descriptor, e.g. "Lumen · primary".
+  icon:
+    mono: ISP
+    color: '#5a4a2a'
+  params:
+  - key: host
+    label: Gateway address
+    placeholder: 203.0.113.1
+  connector:
+    driver: ping
+    sensitivity: viewer
+    every: 1m
+    fast_every: 1m
+    criticality: high
+    options:
+      host: '{{host}}'
+      slow_ms: 40
+- id: isp-dns
+  name: ISP DNS resolver
+  pattern: dns
+  how: Resolves a name through your ISP's resolver, so a resolver outage shows separately from a link outage.
+  icon:
+    mono: DNS
+    color: '#5a4a2a'
+  params:
+  - key: resolver
+    label: Resolver address
+    placeholder: 198.51.100.53
+  - key: name
+    label: Name to look up
+    default: example.com
+  connector:
+    driver: dns
+    sensitivity: viewer
+    every: 5m
+    options:
+      name: '{{name}}'
+      resolver: '{{resolver}}'
+      slow_ms: 300
+- id: cellular-backup
+  name: Cellular backup link
+  pattern: heartbeat
+  how: A small device on the cellular link (router, Pi, hotspot) pings us every few minutes; silence means the link
+    is down.
+  docs: 'Carriers publish no status API. The dependable signal is your own: a scheduled curl over the cellular path.
+    After adding, copy the ping URL from the panel into the device''s cron.'
+  icon:
+    mono: LTE
+    color: '#6a3d8f'
+  connector:
+    driver: heartbeat
+    sensitivity: viewer
+    every: 5m
+    grace: 2
+    options:
+      down_after: 30m
+- id: provider-statuspage
+  name: Provider status page
+  pattern: statuspage
+  how: Any provider whose status page is hosted on Atlassian Statuspage (look for /api/v2/summary.json).
+  docs: Open the provider's status page and add /api/v2/summary.json to the address. If that returns JSON, it works
+    here.
+  icon:
+    mono: SP
+    color: '#36b37e'
+  params:
+  - key: url
+    label: Status page address
+    placeholder: https://status.example.com
+  link: '{{url}}'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: '{{url}}/api/v2/summary.json'
+- id: provider-rss
+  name: Provider status feed (RSS)
+  pattern: rss
+  how: Any provider that publishes outages as RSS or Atom. Recent posts that don't read as resolved count.
+  icon:
+    mono: RSS
+    color: '#e66a00'
+  params:
+  - key: url
+    label: Feed address
+  connector:
+    driver: rss
+    sensitivity: public
+    every: 15m
+    options:
+      url: '{{url}}'
+      window: 12h

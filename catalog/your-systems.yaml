@@ -1,0 +1,170 @@
+# Checks you run against your own systems, Uptime Kuma style, plus push sources.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Your systems
+entries:
+- id: website
+  name: Website
+  pattern: http
+  how: Status code, optional text on the page, and response time, checked from this server.
+  icon:
+    mono: WWW
+    color: '#3b5b4a'
+  params:
+  - key: url
+    label: Address
+    placeholder: https://www.example.edu/
+  - key: contains
+    label: Page must contain (optional)
+    required: false
+  link: '{{url}}'
+  connector:
+    driver: http
+    sensitivity: viewer
+    every: 5m
+    options:
+      url: '{{url}}'
+      contains: '{{contains}}'
+      slow_ms: 3000
+- id: tcp-port
+  name: TCP port
+  pattern: tcp
+  how: Is a port open? Servers, databases, VPN, printers.
+  icon:
+    mono: TCP
+    color: '#2f4f6f'
+  params:
+  - key: host
+    label: Host
+  - key: port
+    label: Port
+    placeholder: '443'
+  connector:
+    driver: tcp
+    sensitivity: viewer
+    every: 5m
+    options:
+      host: '{{host}}'
+      port: '{{port}}'
+- id: ping-host
+  name: Ping
+  pattern: ping
+  how: 'ICMP ping: packet loss and latency. Switches, firewalls, APs, anything that answers.'
+  icon:
+    mono: PNG
+    color: '#2f4f6f'
+  params:
+  - key: host
+    label: Host or address
+  connector:
+    driver: ping
+    sensitivity: viewer
+    every: 2m
+    options:
+      host: '{{host}}'
+- id: dns-record
+  name: DNS record
+  pattern: dns
+  how: Does a record resolve to what you expect? Domains, MX, SPF.
+  icon:
+    mono: DNS
+    color: '#3d5a3d'
+  params:
+  - key: name
+    label: Name
+  - key: type
+    label: Record type
+    default: A
+  - key: expect
+    label: Answer must contain (optional)
+    required: false
+  connector:
+    driver: dns
+    sensitivity: viewer
+    every: 15m
+    options:
+      name: '{{name}}'
+      type: '{{type}}'
+      expect: '{{expect}}'
+- id: tls-certificate
+  name: TLS certificate
+  pattern: tls
+  how: Days until a certificate expires, and whether it's trusted.
+  icon:
+    mono: TLS
+    color: '#3d5a3d'
+  params:
+  - key: host
+    label: Host
+  - key: port
+    label: Port
+    default: '443'
+  connector:
+    driver: tls-cert
+    sensitivity: viewer
+    every: 12h
+    options:
+      host: '{{host}}'
+      port: '{{port}}'
+      warn_days: 30
+      crit_days: 7
+- id: heartbeat-job
+  name: Scheduled job (heartbeat)
+  pattern: heartbeat
+  how: Your backup, sync or cron job pings us when it runs; a missed ping turns grey, then red.
+  docs: After adding, copy the ping URL from the card's panel to the end of the job.
+  icon:
+    mono: JOB
+    color: '#00865f'
+  params:
+  - key: every
+    label: How often it runs
+    default: 24h
+  connector:
+    driver: heartbeat
+    sensitivity: viewer
+    every: '{{every}}'
+    grace: 1.25
+- id: webhook-any
+  name: Any system (webhook)
+  pattern: webhook
+  how: 'Anything that can POST JSON: {"state":"warn","summary":"…","key":"…"}.'
+  icon:
+    mono: WH
+    color: '#4a4a5a'
+  connector:
+    driver: webhook
+    sensitivity: viewer
+- id: uptime-kuma
+  name: Uptime Kuma
+  pattern: kuma
+  how: An existing Uptime Kuma status page; every monitor becomes a part of one platform card.
+  docs: Publish a status page in Kuma with the monitors you want here, then give its address and slug.
+  icon:
+    mono: UK
+    color: '#3a9d5d'
+  params:
+  - key: base
+    label: Kuma address
+    placeholder: https://kuma.example.edu
+  - key: slug
+    label: Status page slug
+  connector:
+    driver: uptime-kuma
+    sensitivity: viewer
+    every: 1m
+    platform: true
+    options:
+      base: '{{base}}'
+      slug: '{{slug}}'
+- id: manual
+  name: Something nothing watches
+  pattern: manual
+  how: 'No automatic source: people report issues on it. Printers, door access, AV, anything.'
+  icon:
+    mono: MAN
+    color: '#4a4a5a'
+  connector:
+    driver: manual
+    sensitivity: viewer
+    platform: true

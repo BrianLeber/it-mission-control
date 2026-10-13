@@ -10,7 +10,8 @@ import type { Engine } from "./engine.ts";
 const ORIGIN: Record<string, string> = {
   statuspage: "Statuspage API", "slack-status": "Slack status API", "google-incidents": "Google incidents feed",
   rss: "RSS feed", json: "JSON API", http: "HTTP check", "ms-graph-service-health": "Microsoft Graph",
-  heartbeat: "Heartbeat", webhook: "Webhook",
+  heartbeat: "Heartbeat", webhook: "Webhook", tcp: "TCP check", dns: "DNS check", "tls-cert": "Certificate check",
+  ping: "Ping", "uptime-kuma": "Uptime Kuma", bluesky: "Bluesky", manual: "Reported by people",
 };
 export const originFor = (driver: string) => ORIGIN[driver] ?? driver;
 

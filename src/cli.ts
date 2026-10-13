@@ -8,6 +8,7 @@ import { createApiToken, createUser } from "./access/identity.ts";
 import { isLevel, isRole, type Principal } from "./access/policy.ts";
 import { worst } from "./model.ts";
 import { wrapUi } from "./http/server.ts";
+import { loadCatalog, publicEntry, PATTERNS } from "./catalog/catalog.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name: string) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : undefined; };
@@ -16,7 +17,9 @@ const key = () => loadKey({ env: config.secretKeyEnv, file: config.secretKeyFile
 
 const HELP = `Mission Control CLI
 
-  validate [dir]                       Check every connector file (and templates)
+  validate [dir]                       Check every connector file, template and library entry
+  catalog:export [file]                Write the library as JSON (default prototype/catalog.json)
+  catalog:docs                         Regenerate the library table in docs/SOURCES.md
   poll <id | file.yaml>                Poll one connector once and print what it would show
   snapshot [--out site/status.json]    Poll all public connectors once; writes the public demo feed
   user:add <username> --role <role> [--clearance <level>] [--groups a,b]
@@ -40,7 +43,29 @@ async function main() {
         }
       }
       console.log(`${good} connector file(s) valid, ${bad} with problems`);
-      process.exit(bad ? 1 : 0);
+      const cat = loadCatalog(config.catalogDir);
+      for (const p of cat.problems) console.error(`✗ catalog: ${p}`);
+      console.log(`${cat.entries.length} library entries valid, ${cat.problems.length} with problems`);
+      process.exit(bad || cat.problems.length ? 1 : 0);
+    }
+    case "catalog:export": {
+      const out = positional[0] ?? join(config.root, "prototype/catalog.json");
+      const { entries } = loadCatalog(config.catalogDir);
+      writeFileSync(out, JSON.stringify({ patterns: PATTERNS, entries: entries.map(publicEntry) }, null, 1));
+      console.log(`Wrote ${entries.length} entries to ${out}`);
+      return;
+    }
+    case "catalog:docs": {
+      const file = join(config.root, "docs/SOURCES.md");
+      const { entries } = loadCatalog(config.catalogDir);
+      const start = "<!-- library:start -->", end = "<!-- library:end -->";
+      const cats = [...new Set(entries.map(e => e.category))];
+      const table = cats.map(cat => [`### ${cat}`, "", "| Source | Pattern | Reads | Asks for |", "|---|---|---|---|",
+        ...entries.filter(e => e.category === cat).map(e => `| **${e.name}** (\`${e.id}\`) | ${PATTERNS[e.pattern]} | ${e.how.replace(/\|/g, "\\|")} | ${e.params.map(p => p.secret ? `${p.label} 🔒` : p.label).join(", ") || "nothing"} |`), ""].join("\n")).join("\n");
+      const doc = readFileSync(file, "utf8");
+      writeFileSync(file, doc.slice(0, doc.indexOf(start) + start.length) + "\n\n" + table + "\n" + doc.slice(doc.indexOf(end)));
+      console.log(`Updated ${file} with ${entries.length} entries`);
+      return;
     }
     case "poll": {
       const target = positional[0]; if (!target) throw new Error("poll needs a connector id or a YAML file");

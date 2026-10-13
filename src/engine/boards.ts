@@ -7,9 +7,9 @@ import { UserError } from "./engine.ts";
 // A board is a named view: which groups and services it shows. People switch between
 // boards; "Share board" pairs a screen to the one you're looking at.
 
-export interface BoardView { id: string; name: string; groups: string[]; checks: string[]; created_by: string | null; created_at: number }
+export interface BoardView { id: string; name: string; groups: string[]; checks: string[]; clients: string[]; created_by: string | null; created_at: number }
 
-const row = (r: Record<string, unknown>): BoardView => ({ ...(r as unknown as BoardView), groups: JSON.parse(r.groups as string), checks: JSON.parse(r.checks as string) });
+const row = (r: Record<string, unknown>): BoardView => ({ ...(r as unknown as BoardView), groups: JSON.parse(r.groups as string), checks: JSON.parse(r.checks as string), clients: JSON.parse((r.clients as string) ?? "[]") });
 
 export function listViews(db: DB): BoardView[] {
   return db.prepare("SELECT * FROM board_views ORDER BY created_at").all().map(r => row(r as Record<string, unknown>));
@@ -23,16 +23,16 @@ export function ensureDefaultView(db: DB) {
   if ((db.prepare("SELECT COUNT(*) AS n FROM board_views").get() as { n: number }).n) return;
   db.prepare("INSERT INTO board_views (id, name, created_at) VALUES ('it', 'IT board', ?)").run(Date.now());
 }
-export function saveView(db: DB, by: Principal, input: { id?: string; name: string; groups?: string[]; checks?: string[] }): BoardView {
+export function saveView(db: DB, by: Principal, input: { id?: string; name: string; groups?: string[]; checks?: string[]; clients?: string[] }): BoardView {
   const name = input.name?.trim().slice(0, 60);
   if (!name) throw new UserError("Name the board, e.g. IT board or IR board");
-  const groups = (input.groups ?? []).map(String).slice(0, 50), checks = (input.checks ?? []).map(String).slice(0, 500);
+  const groups = (input.groups ?? []).map(String).slice(0, 50), checks = (input.checks ?? []).map(String).slice(0, 500), clients = (input.clients ?? []).map(String).slice(0, 100);
   const id = input.id ?? randomBytes(6).toString("base64url");
   if (input.id && !getView(db, input.id)) throw new UserError("No such board");
-  db.prepare(`INSERT INTO board_views (id, name, groups, checks, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET name = excluded.name, groups = excluded.groups, checks = excluded.checks`)
-    .run(id, name, JSON.stringify(groups), JSON.stringify(checks), by.name, Date.now());
-  audit(db, by.name, input.id ? "view.update" : "view.create", id, { name, groups, checks });
+  db.prepare(`INSERT INTO board_views (id, name, groups, checks, clients, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET name = excluded.name, groups = excluded.groups, checks = excluded.checks, clients = excluded.clients`)
+    .run(id, name, JSON.stringify(groups), JSON.stringify(checks), JSON.stringify(clients), by.name, Date.now());
+  audit(db, by.name, input.id ? "view.update" : "view.create", id, { name, groups, checks, clients });
   return getView(db, id)!;
 }
 export function deleteView(db: DB, by: Principal, id: string) {

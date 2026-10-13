@@ -17,6 +17,7 @@ import { UserError, type Engine, type EngineEvent } from "../engine/engine.ts";
 import type { Runner } from "../engine/runner.ts";
 import { visibleChecks } from "../engine/views.ts";
 import { deleteView, getView, privateChecks, saveView, viewsFor } from "../engine/boards.ts";
+import { addFromCatalog, duplicateConnector, publicEntry, searchCatalog, type CatalogEntry } from "../catalog/catalog.ts";
 import { getIncident, incidentMarkdown, listIncidents, type IncidentStatus } from "../engine/incidents.ts";
 import { buildMcpServer } from "../mcp/tools.ts";
 import { secretRefs, type Vault } from "../secrets/vault.ts";
@@ -37,8 +38,9 @@ type Handler = (c: Ctx) => unknown | Promise<unknown>;
 
 const SESSION_COOKIE = "imc_session", BOARD_COOKIE = "imc_board";
 
-export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault: Vault; config: AppConfig }): Server {
+export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault: Vault; config: AppConfig; catalog?: CatalogEntry[] }): Server {
   const { db, engine, runner, vault, config } = deps;
+  const catalog = deps.catalog ?? [];
   const routes: { method: string; re: RegExp; keys: string[]; perm?: Permission; h: Handler }[] = [];
   const route = (method: string, path: string, h: Handler, perm?: Permission) => {
     const keys: string[] = [];
@@ -175,8 +177,8 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     return { ...createPairCode(db, c.principal, String(c.body?.name ?? ""), "viewer", v.id), view: { id: v.id, name: v.name } };
   }, "manage_boards");
   route("GET", "/api/views", c => ({ views: viewsFor(engine, c.principal) }), "view");
-  route("POST", "/api/views", c => saveView(db, c.principal, { name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks }), "manage_boards");
-  route("PUT", "/api/views/:id", c => saveView(db, c.principal, { id: c.params.id, name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks }), "manage_boards");
+  route("POST", "/api/views", c => saveView(db, c.principal, { name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks, clients: c.body?.clients }), "manage_boards");
+  route("PUT", "/api/views/:id", c => saveView(db, c.principal, { id: c.params.id, name: c.body?.name, groups: c.body?.groups, checks: c.body?.checks, clients: c.body?.clients }), "manage_boards");
   route("DELETE", "/api/views/:id", c => { deleteView(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");
   route("POST", "/api/boards/:id/reauthorize", c => { reauthorizeBoard(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");
   route("DELETE", "/api/boards/:id", c => { revokeBoard(db, c.principal, c.params.id); return { ok: true }; }, "manage_boards");
@@ -233,6 +235,24 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     if (conn.driver === "heartbeat") { const t = vault.derive("ping", conn.id); return { ping: `${base}/api/ping/${conn.id}/${t}`, fail: `${base}/api/ping/${conn.id}/${t}/fail` }; }
     if (conn.driver === "webhook") return { url: `${base}/api/ingest/${conn.id}`, authorization: `Bearer ${vault.derive("webhook", conn.id)}` };
     return {};
+  }, "manage_connectors");
+
+  // ---------- source library ----------
+  route("GET", "/api/catalog", c => ({
+    entries: searchCatalog(catalog, c.url.searchParams.get("q") ?? undefined, c.url.searchParams.get("category") ?? undefined).map(publicEntry),
+    categories: [...new Set(catalog.map(e => e.category))],
+  }), "manage_connectors");
+  route("POST", "/api/catalog/:id/add", c => {
+    const e = catalog.find(x => x.id === c.params.id);
+    if (!e) throw new AccessError("Not found", 404);
+    // From the web UI, credentials typed into the form go straight to the vault.
+    const r = addFromCatalog(engine, vault, e, c.body ?? {}, c.principal, { allowSecrets: c.principal.kind === "user" });
+    return { id: r.connector.id, missing_credentials: r.missing_credentials };
+  }, "manage_connectors");
+  route("POST", "/api/connectors/:id/duplicate", c => {
+    visible(c.principal, c.params.id);
+    const r = duplicateConnector(engine, vault, c.params.id, c.body ?? {}, c.principal);
+    return { id: r.connector.id, missing_credentials: r.missing_credentials };
   }, "manage_connectors");
 
   // ---------- credentials (write-only) ----------
@@ -375,7 +395,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     if (!p) return send(res, 401, { error: "Use an API token: Authorization: Bearer imct_..." });
     if (req.method !== "POST") return send(res, 405, { error: "Use POST (stateless MCP)" });
     const body = await readJson(req);
-    const server = buildMcpServer({ engine, runner, vault, principal: p });
+    const server = buildMcpServer({ engine, runner, vault, principal: p, catalog });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => { transport.close(); server.close(); });
     await server.connect(transport);

@@ -11,6 +11,12 @@ const duration = z.union([z.string(), z.number()]).transform((v, ctx) => {
 export const ConnectorSchema = z.object({
   id: z.string().regex(/^[a-z0-9][a-z0-9-]{1,62}$/, "lowercase letters, digits and dashes, 2-63 chars"),
   name: z.string().min(1).max(80),
+  /** Which instance this is when the same service is watched more than once, e.g. "Students tenant". */
+  label: z.string().min(1).max(60).optional(),
+  /** MSP use: the organization this belongs to. Boards can show one client. */
+  client: z.string().min(1).max(60).optional(),
+  /** The library entry it was added from, if any. */
+  catalog: z.string().max(80).optional(),
   group: z.string().min(1).max(40).default("Other"),
   icon: z.object({
     mono: z.string().min(1).max(4),

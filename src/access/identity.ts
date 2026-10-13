@@ -126,10 +126,10 @@ export function principalFromBoard(db: DB, token: string): BoardAuth {
   if (!b) return null;
   if (b.expires_at < Date.now()) return { expired: { id: b.id, name: b.name } };
   db.prepare("UPDATE boards SET last_seen = ? WHERE id = ?").run(Date.now(), b.id);
-  const v = b.view_id ? db.prepare("SELECT name, groups, checks FROM board_views WHERE id = ?").get(b.view_id) as { name: string; groups: string; checks: string } | undefined : undefined;
+  const v = b.view_id ? db.prepare("SELECT name, groups, checks, clients FROM board_views WHERE id = ?").get(b.view_id) as { name: string; groups: string; checks: string; clients: string } | undefined : undefined;
   return { principal: { kind: "board", id: b.id, name: b.name, role: "guest", clearance: b.clearance, groups: [],
     // A screen whose board was deleted shows nothing rather than everything.
-    board: b.view_id ? (v ? { checks: JSON.parse(v.checks), groups: JSON.parse(v.groups) } : { checks: ["\u0000none"], groups: [] }) : undefined,
+    board: b.view_id ? (v ? { checks: JSON.parse(v.checks), groups: JSON.parse(v.groups), clients: JSON.parse(v.clients) } : { checks: ["\u0000none"], groups: [] }) : undefined,
     ...(v ? { viewName: v.name } : {}) } as Principal };
 }
 
