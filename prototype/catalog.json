@@ -1,0 +1,1295 @@
+{
+ "patterns": {
+  "statuspage": "Vendor status page (Atlassian Statuspage API)",
+  "vendor-api": "Vendor's own status API or feed",
+  "tenant-api": "Your tenant's admin API (needs credentials)",
+  "rss": "RSS or Atom feed",
+  "http": "HTTP check from this server",
+  "tcp": "TCP port check from this server",
+  "ping": "ICMP ping from this server",
+  "dns": "DNS lookup from this server",
+  "tls": "TLS certificate check from this server",
+  "heartbeat": "Heartbeat: your job pings us",
+  "webhook": "Webhook: your system pushes to us",
+  "kuma": "Uptime Kuma status page",
+  "social": "Social account (advisory)",
+  "manual": "Reported by people"
+ },
+ "entries": [
+  {
+   "id": "github",
+   "name": "GitHub",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "GitHub's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://www.githubstatus.com/",
+   "icon": {
+    "mono": "GH",
+    "color": "#24292f"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "aws",
+   "name": "AWS",
+   "category": "Developer & cloud",
+   "pattern": "rss",
+   "pattern_label": "RSS or Atom feed",
+   "how": "AWS Health Dashboard RSS: recent posts that don't read as resolved.",
+   "docs": "",
+   "link": "https://health.aws.amazon.com/health/status",
+   "icon": {
+    "mono": "AWS",
+    "color": "#232f3e"
+   },
+   "verified": "pending",
+   "driver": "rss",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "azure",
+   "name": "Microsoft Azure",
+   "category": "Developer & cloud",
+   "pattern": "rss",
+   "pattern_label": "RSS or Atom feed",
+   "how": "Azure status RSS: active incidents across regions.",
+   "docs": "",
+   "link": "https://azure.status.microsoft/en-us/status",
+   "icon": {
+    "mono": "Az",
+    "color": "#0078d4"
+   },
+   "verified": "pending",
+   "driver": "rss",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "google-cloud",
+   "name": "Google Cloud",
+   "category": "Developer & cloud",
+   "pattern": "vendor-api",
+   "pattern_label": "Vendor's own status API or feed",
+   "how": "Google Cloud incident feed, per product.",
+   "docs": "",
+   "link": "https://status.cloud.google.com/",
+   "icon": {
+    "mono": "GC",
+    "color": "#1967d2"
+   },
+   "verified": "pending",
+   "driver": "google-incidents",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "digitalocean",
+   "name": "DigitalOcean",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "DigitalOcean's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.digitalocean.com/",
+   "icon": {
+    "mono": "DO",
+    "color": "#0069ff"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "datadog",
+   "name": "Datadog",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Datadog's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.datadoghq.com/",
+   "icon": {
+    "mono": "DD",
+    "color": "#632ca6"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "netlify",
+   "name": "Netlify",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Netlify's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://www.netlifystatus.com/",
+   "icon": {
+    "mono": "Nf",
+    "color": "#00a2a6"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "vercel",
+   "name": "Vercel",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Vercel's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://www.vercel-status.com/",
+   "icon": {
+    "mono": "V",
+    "color": "#111111"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "npm",
+   "name": "npm",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "npm's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.npmjs.org/",
+   "icon": {
+    "mono": "npm",
+    "color": "#cb3837"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "claude",
+   "name": "Claude",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Claude's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.claude.com/",
+   "icon": {
+    "mono": "Cl",
+    "color": "#b4542f"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "discord",
+   "name": "Discord",
+   "category": "Developer & cloud",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Discord's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://discordstatus.com/",
+   "icon": {
+    "mono": "Dc",
+    "color": "#5865f2"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "microsoft-365",
+   "name": "Microsoft 365",
+   "category": "Collaboration & productivity",
+   "pattern": "tenant-api",
+   "pattern_label": "Your tenant's admin API (needs credentials)",
+   "how": "Service health for your tenant from Microsoft Graph: incidents and advisories per service, with Microsoft's IDs (e.g. SP1489449).",
+   "docs": "Needs an Entra ID app registration with the Microsoft Graph application permission ServiceHealth.Read.All (admin consent) and a client secret. One instance per tenant: for an MSP, add it once per client; for two tenants in the same region, one is usually enough.",
+   "link": "https://admin.microsoft.com/#/servicehealth",
+   "icon": {
+    "mono": "365",
+    "color": "#c43e1c"
+   },
+   "verified": "pending",
+   "driver": "ms-graph-service-health",
+   "platform": true,
+   "params": [
+    {
+     "key": "tenant_id",
+     "label": "Tenant ID",
+     "placeholder": "00000000-0000-0000-0000-000000000000",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "client_id",
+     "label": "Application (client) ID",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "client_secret",
+     "label": "Client secret",
+     "secret": true,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "google-workspace",
+   "name": "Google Workspace",
+   "category": "Collaboration & productivity",
+   "pattern": "vendor-api",
+   "pattern_label": "Vendor's own status API or feed",
+   "how": "Google's public Workspace incident feed, per product (Gmail, Drive, Meet…).",
+   "docs": "No credentials. The feed is global, not per tenant: two Workspace accounts in the same region share one card. Mark products you don't use as not used on its platform page.",
+   "link": "https://www.google.com/appsstatus/dashboard/",
+   "icon": {
+    "mono": "G",
+    "color": "#1a73e8"
+   },
+   "verified": "pending",
+   "driver": "google-incidents",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "slack",
+   "name": "Slack",
+   "category": "Collaboration & productivity",
+   "pattern": "vendor-api",
+   "pattern_label": "Vendor's own status API or feed",
+   "how": "Slack's status API: active incidents, outages and notices.",
+   "docs": "",
+   "link": "https://slack-status.com/",
+   "icon": {
+    "mono": "Sl",
+    "color": "#611f69"
+   },
+   "verified": "pending",
+   "driver": "slack-status",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "zoom",
+   "name": "Zoom",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Zoom's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.zoom.us/",
+   "icon": {
+    "mono": "Zm",
+    "color": "#0b5cff"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "dropbox",
+   "name": "Dropbox",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Dropbox's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.dropbox.com/",
+   "icon": {
+    "mono": "Db",
+    "color": "#0061fe"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "box",
+   "name": "Box",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Box's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.box.com/",
+   "icon": {
+    "mono": "Bx",
+    "color": "#0061d5"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "atlassian-jira",
+   "name": "Atlassian · Jira",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Atlassian · Jira's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://jira-software.status.atlassian.com/",
+   "icon": {
+    "mono": "Ji",
+    "color": "#0052cc"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "atlassian-confluence",
+   "name": "Atlassian · Confluence",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Atlassian · Confluence's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://confluence.status.atlassian.com/",
+   "icon": {
+    "mono": "Cf",
+    "color": "#1868db"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "miro",
+   "name": "Miro",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Miro's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.miro.com/",
+   "icon": {
+    "mono": "Mi",
+    "color": "#c9a400"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "smartsheet",
+   "name": "Smartsheet",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Smartsheet's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.smartsheet.com/",
+   "icon": {
+    "mono": "Ss",
+    "color": "#0b347d"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "figma",
+   "name": "Figma",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Figma's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.figma.com/",
+   "icon": {
+    "mono": "Fg",
+    "color": "#a259ff"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "notion",
+   "name": "Notion",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Notion's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://www.notion-status.com/",
+   "icon": {
+    "mono": "N",
+    "color": "#2f2f2f"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "loom",
+   "name": "Loom",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Loom's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.loom.com/",
+   "icon": {
+    "mono": "Lm",
+    "color": "#625df5"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "calendly",
+   "name": "Calendly",
+   "category": "Collaboration & productivity",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Calendly's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.calendly.com/",
+   "icon": {
+    "mono": "Ca",
+    "color": "#006bff"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "twilio",
+   "name": "Twilio",
+   "category": "Communications",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Twilio's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.twilio.com/",
+   "icon": {
+    "mono": "Tw",
+    "color": "#c4122f"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "sendgrid",
+   "name": "SendGrid",
+   "category": "Communications",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "SendGrid's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.sendgrid.com/",
+   "icon": {
+    "mono": "SG",
+    "color": "#1a82e2"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "mailchimp",
+   "name": "Mailchimp",
+   "category": "Communications",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Mailchimp's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.mailchimp.com/",
+   "icon": {
+    "mono": "MC",
+    "color": "#c9a400"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "hubspot",
+   "name": "HubSpot",
+   "category": "Communications",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "HubSpot's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.hubspot.com/",
+   "icon": {
+    "mono": "HS",
+    "color": "#ff7a59"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "dialpad",
+   "name": "Dialpad",
+   "category": "Communications",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Dialpad's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.dialpad.com/",
+   "icon": {
+    "mono": "Dp",
+    "color": "#6c3dff"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "jamf-cloud",
+   "name": "Jamf Cloud",
+   "category": "Device management",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Jamf Cloud's public status page: incidents, maintenance and components.",
+   "docs": "The vendor's status for Jamf Cloud as a whole. Pair it with \"Jamf Pro health check\" for your own instance.",
+   "link": "https://status.jamf.com/",
+   "icon": {
+    "mono": "J",
+    "color": "#3f4a59"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "jamf-pro-health",
+   "name": "Jamf Pro health check",
+   "category": "Device management",
+   "pattern": "http",
+   "pattern_label": "HTTP check from this server",
+   "how": "Your Jamf Pro instance's built-in health check (/healthCheck.html): empty when healthy, problems listed otherwise.",
+   "docs": "No credentials. One instance per Jamf Pro server or client.",
+   "link": "https://{{instance}}/",
+   "icon": {
+    "mono": "J",
+    "color": "#3f4a59"
+   },
+   "verified": "pending",
+   "driver": "json",
+   "platform": false,
+   "params": [
+    {
+     "key": "instance",
+     "label": "Jamf Pro address",
+     "placeholder": "yourorg.jamfcloud.com",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "kandji",
+   "name": "Kandji",
+   "category": "Device management",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Kandji's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.kandji.io/",
+   "icon": {
+    "mono": "K",
+    "color": "#1f2a2e"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "ninjaone-alerts",
+   "name": "NinjaOne alerts",
+   "category": "Device management",
+   "pattern": "webhook",
+   "pattern_label": "Webhook: your system pushes to us",
+   "how": "NinjaOne pushes alerts here by webhook; each alert opens, and its reset clears.",
+   "docs": "After adding, copy the webhook URL and bearer token from the card's panel (admins only) into a NinjaOne notification channel.",
+   "icon": {
+    "mono": "N1",
+    "color": "#1c6b4a"
+   },
+   "verified": "pending",
+   "driver": "webhook",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "canvas",
+   "name": "Canvas (Instructure)",
+   "category": "Education",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Canvas (Instructure)'s public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.instructure.com/",
+   "icon": {
+    "mono": "Cv",
+    "color": "#e72429"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "panopto",
+   "name": "Panopto",
+   "category": "Education",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Panopto's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.panopto.com/",
+   "icon": {
+    "mono": "Pn",
+    "color": "#2a8c4a"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "1password",
+   "name": "1Password",
+   "category": "Identity & security",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "1Password's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.1password.com/",
+   "icon": {
+    "mono": "1P",
+    "color": "#0a5cd7"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "bitwarden",
+   "name": "Bitwarden",
+   "category": "Identity & security",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Bitwarden's public status page: incidents, maintenance and components.",
+   "docs": "",
+   "link": "https://status.bitwarden.com/",
+   "icon": {
+    "mono": "Bw",
+    "color": "#175ddc"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "duo",
+   "name": "Duo Security",
+   "category": "Identity & security",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Duo Security's public status page: incidents, maintenance and components.",
+   "docs": "Duo runs several deployments; this page covers all of them. Mark the ones you're not on as not used.",
+   "link": "https://status.duo.com/",
+   "icon": {
+    "mono": "Duo",
+    "color": "#6bbf4e"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "cloudflare",
+   "name": "Cloudflare",
+   "category": "Identity & security",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Cloudflare's public status page: incidents, maintenance and components.",
+   "docs": "Hundreds of components (one per data center). Mark the regions you don't depend on as not used.",
+   "link": "https://www.cloudflarestatus.com/",
+   "icon": {
+    "mono": "CF",
+    "color": "#c35a00"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": true,
+   "params": []
+  },
+  {
+   "id": "okta-org",
+   "name": "Okta",
+   "category": "Identity & security",
+   "pattern": "http",
+   "pattern_label": "HTTP check from this server",
+   "how": "Reachability and response time of your Okta sign-in page, checked from this server.",
+   "docs": "Okta's public status site has no documented feed, so this checks your own org's sign-in page instead. It catches outages that affect you; add a Bluesky or email source later for Okta's announcements.",
+   "link": "https://status.okta.com/",
+   "icon": {
+    "mono": "Ok",
+    "color": "#2b2bd6"
+   },
+   "verified": "pending",
+   "driver": "http",
+   "platform": false,
+   "params": [
+    {
+     "key": "org",
+     "label": "Okta org address",
+     "placeholder": "yourorg.okta.com",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "dns-cloudflare",
+   "name": "Cloudflare DNS (1.1.1.1)",
+   "category": "Network & internet",
+   "pattern": "dns",
+   "pattern_label": "DNS lookup from this server",
+   "how": "Resolves a name through 1.1.1.1 from this server.",
+   "docs": "",
+   "icon": {
+    "mono": "1.1",
+    "color": "#c35a00"
+   },
+   "verified": "pending",
+   "driver": "dns",
+   "platform": false,
+   "params": [
+    {
+     "key": "name",
+     "label": "Name to look up",
+     "secret": false,
+     "required": true,
+     "default": "example.com"
+    }
+   ]
+  },
+  {
+   "id": "dns-google",
+   "name": "Google Public DNS (8.8.8.8)",
+   "category": "Network & internet",
+   "pattern": "dns",
+   "pattern_label": "DNS lookup from this server",
+   "how": "Resolves a name through 8.8.8.8 from this server.",
+   "docs": "",
+   "icon": {
+    "mono": "8.8",
+    "color": "#1a73e8"
+   },
+   "verified": "pending",
+   "driver": "dns",
+   "platform": false,
+   "params": [
+    {
+     "key": "name",
+     "label": "Name to look up",
+     "secret": false,
+     "required": true,
+     "default": "example.com"
+    }
+   ]
+  },
+  {
+   "id": "dns-quad9",
+   "name": "Quad9 DNS (9.9.9.9)",
+   "category": "Network & internet",
+   "pattern": "dns",
+   "pattern_label": "DNS lookup from this server",
+   "how": "Resolves a name through 9.9.9.9 from this server.",
+   "docs": "",
+   "icon": {
+    "mono": "Q9",
+    "color": "#d9254c"
+   },
+   "verified": "pending",
+   "driver": "dns",
+   "platform": false,
+   "params": [
+    {
+     "key": "name",
+     "label": "Name to look up",
+     "secret": false,
+     "required": true,
+     "default": "example.com"
+    }
+   ]
+  },
+  {
+   "id": "internet-reachability",
+   "name": "Internet reachability",
+   "category": "Network & internet",
+   "pattern": "tcp",
+   "pattern_label": "TCP port check from this server",
+   "how": "Opens a connection to a well-known anchor (default 1.1.1.1:443). If this fails while internal checks pass, the internet link is the problem.",
+   "docs": "",
+   "icon": {
+    "mono": "NET",
+    "color": "#2f4f6f"
+   },
+   "verified": "pending",
+   "driver": "tcp",
+   "platform": false,
+   "params": [
+    {
+     "key": "host",
+     "label": "Anchor host",
+     "secret": false,
+     "required": true,
+     "default": "1.1.1.1"
+    },
+    {
+     "key": "port",
+     "label": "Port",
+     "secret": false,
+     "required": true,
+     "default": "443"
+    }
+   ]
+  },
+  {
+   "id": "isp-gateway",
+   "name": "ISP gateway",
+   "category": "Network & internet",
+   "pattern": "ping",
+   "pattern_label": "ICMP ping from this server",
+   "how": "Pings your ISP's next hop (or your edge router's WAN gateway): packet loss and latency.",
+   "docs": "Use the first hop beyond your firewall (traceroute shows it). Add one per circuit, with the ISP and circuit as the descriptor, e.g. \"Lumen · primary\".",
+   "icon": {
+    "mono": "ISP",
+    "color": "#5a4a2a"
+   },
+   "verified": "pending",
+   "driver": "ping",
+   "platform": false,
+   "params": [
+    {
+     "key": "host",
+     "label": "Gateway address",
+     "placeholder": "203.0.113.1",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "isp-dns",
+   "name": "ISP DNS resolver",
+   "category": "Network & internet",
+   "pattern": "dns",
+   "pattern_label": "DNS lookup from this server",
+   "how": "Resolves a name through your ISP's resolver, so a resolver outage shows separately from a link outage.",
+   "docs": "",
+   "icon": {
+    "mono": "DNS",
+    "color": "#5a4a2a"
+   },
+   "verified": "pending",
+   "driver": "dns",
+   "platform": false,
+   "params": [
+    {
+     "key": "resolver",
+     "label": "Resolver address",
+     "placeholder": "198.51.100.53",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "name",
+     "label": "Name to look up",
+     "secret": false,
+     "required": true,
+     "default": "example.com"
+    }
+   ]
+  },
+  {
+   "id": "cellular-backup",
+   "name": "Cellular backup link",
+   "category": "Network & internet",
+   "pattern": "heartbeat",
+   "pattern_label": "Heartbeat: your job pings us",
+   "how": "A small device on the cellular link (router, Pi, hotspot) pings us every few minutes; silence means the link is down.",
+   "docs": "Carriers publish no status API. The dependable signal is your own: a scheduled curl over the cellular path. After adding, copy the ping URL from the panel into the device's cron.",
+   "icon": {
+    "mono": "LTE",
+    "color": "#6a3d8f"
+   },
+   "verified": "pending",
+   "driver": "heartbeat",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "provider-statuspage",
+   "name": "Provider status page",
+   "category": "Network & internet",
+   "pattern": "statuspage",
+   "pattern_label": "Vendor status page (Atlassian Statuspage API)",
+   "how": "Any provider whose status page is hosted on Atlassian Statuspage (look for /api/v2/summary.json).",
+   "docs": "Open the provider's status page and add /api/v2/summary.json to the address. If that returns JSON, it works here.",
+   "link": "{{url}}",
+   "icon": {
+    "mono": "SP",
+    "color": "#36b37e"
+   },
+   "verified": "pending",
+   "driver": "statuspage",
+   "platform": false,
+   "params": [
+    {
+     "key": "url",
+     "label": "Status page address",
+     "placeholder": "https://status.example.com",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "provider-rss",
+   "name": "Provider status feed (RSS)",
+   "category": "Network & internet",
+   "pattern": "rss",
+   "pattern_label": "RSS or Atom feed",
+   "how": "Any provider that publishes outages as RSS or Atom. Recent posts that don't read as resolved count.",
+   "docs": "",
+   "icon": {
+    "mono": "RSS",
+    "color": "#e66a00"
+   },
+   "verified": "pending",
+   "driver": "rss",
+   "platform": false,
+   "params": [
+    {
+     "key": "url",
+     "label": "Feed address",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "bluesky-account",
+   "name": "Bluesky account",
+   "category": "Social & community",
+   "pattern": "social",
+   "pattern_label": "Social account (advisory)",
+   "how": "Outage posts from a provider's Bluesky account (free public API). Yellow at most: social posts are advisory.",
+   "docs": "X (Twitter) needs a paid API plan, so it isn't built in; many providers also post on Bluesky or an RSS feed. Use the provider's support or status account.",
+   "link": "https://bsky.app/profile/{{handle}}",
+   "icon": {
+    "mono": "BS",
+    "color": "#1185fe"
+   },
+   "verified": "pending",
+   "driver": "bluesky",
+   "platform": false,
+   "params": [
+    {
+     "key": "handle",
+     "label": "Handle",
+     "placeholder": "support.example.com",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "website",
+   "name": "Website",
+   "category": "Your systems",
+   "pattern": "http",
+   "pattern_label": "HTTP check from this server",
+   "how": "Status code, optional text on the page, and response time, checked from this server.",
+   "docs": "",
+   "link": "{{url}}",
+   "icon": {
+    "mono": "WWW",
+    "color": "#3b5b4a"
+   },
+   "verified": "pending",
+   "driver": "http",
+   "platform": false,
+   "params": [
+    {
+     "key": "url",
+     "label": "Address",
+     "placeholder": "https://www.example.edu/",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "contains",
+     "label": "Page must contain (optional)",
+     "secret": false,
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "tcp-port",
+   "name": "TCP port",
+   "category": "Your systems",
+   "pattern": "tcp",
+   "pattern_label": "TCP port check from this server",
+   "how": "Is a port open? Servers, databases, VPN, printers.",
+   "docs": "",
+   "icon": {
+    "mono": "TCP",
+    "color": "#2f4f6f"
+   },
+   "verified": "pending",
+   "driver": "tcp",
+   "platform": false,
+   "params": [
+    {
+     "key": "host",
+     "label": "Host",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "port",
+     "label": "Port",
+     "placeholder": "443",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "ping-host",
+   "name": "Ping",
+   "category": "Your systems",
+   "pattern": "ping",
+   "pattern_label": "ICMP ping from this server",
+   "how": "ICMP ping: packet loss and latency. Switches, firewalls, APs, anything that answers.",
+   "docs": "",
+   "icon": {
+    "mono": "PNG",
+    "color": "#2f4f6f"
+   },
+   "verified": "pending",
+   "driver": "ping",
+   "platform": false,
+   "params": [
+    {
+     "key": "host",
+     "label": "Host or address",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "dns-record",
+   "name": "DNS record",
+   "category": "Your systems",
+   "pattern": "dns",
+   "pattern_label": "DNS lookup from this server",
+   "how": "Does a record resolve to what you expect? Domains, MX, SPF.",
+   "docs": "",
+   "icon": {
+    "mono": "DNS",
+    "color": "#3d5a3d"
+   },
+   "verified": "pending",
+   "driver": "dns",
+   "platform": false,
+   "params": [
+    {
+     "key": "name",
+     "label": "Name",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "type",
+     "label": "Record type",
+     "secret": false,
+     "required": true,
+     "default": "A"
+    },
+    {
+     "key": "expect",
+     "label": "Answer must contain (optional)",
+     "secret": false,
+     "required": false
+    }
+   ]
+  },
+  {
+   "id": "tls-certificate",
+   "name": "TLS certificate",
+   "category": "Your systems",
+   "pattern": "tls",
+   "pattern_label": "TLS certificate check from this server",
+   "how": "Days until a certificate expires, and whether it's trusted.",
+   "docs": "",
+   "icon": {
+    "mono": "TLS",
+    "color": "#3d5a3d"
+   },
+   "verified": "pending",
+   "driver": "tls-cert",
+   "platform": false,
+   "params": [
+    {
+     "key": "host",
+     "label": "Host",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "port",
+     "label": "Port",
+     "secret": false,
+     "required": true,
+     "default": "443"
+    }
+   ]
+  },
+  {
+   "id": "heartbeat-job",
+   "name": "Scheduled job (heartbeat)",
+   "category": "Your systems",
+   "pattern": "heartbeat",
+   "pattern_label": "Heartbeat: your job pings us",
+   "how": "Your backup, sync or cron job pings us when it runs; a missed ping turns grey, then red.",
+   "docs": "After adding, copy the ping URL from the card's panel to the end of the job.",
+   "icon": {
+    "mono": "JOB",
+    "color": "#00865f"
+   },
+   "verified": "pending",
+   "driver": "heartbeat",
+   "platform": false,
+   "params": [
+    {
+     "key": "every",
+     "label": "How often it runs",
+     "secret": false,
+     "required": true,
+     "default": "24h"
+    }
+   ]
+  },
+  {
+   "id": "webhook-any",
+   "name": "Any system (webhook)",
+   "category": "Your systems",
+   "pattern": "webhook",
+   "pattern_label": "Webhook: your system pushes to us",
+   "how": "Anything that can POST JSON: {\"state\":\"warn\",\"summary\":\"…\",\"key\":\"…\"}.",
+   "docs": "",
+   "icon": {
+    "mono": "WH",
+    "color": "#4a4a5a"
+   },
+   "verified": "pending",
+   "driver": "webhook",
+   "platform": false,
+   "params": []
+  },
+  {
+   "id": "uptime-kuma",
+   "name": "Uptime Kuma",
+   "category": "Your systems",
+   "pattern": "kuma",
+   "pattern_label": "Uptime Kuma status page",
+   "how": "An existing Uptime Kuma status page; every monitor becomes a part of one platform card.",
+   "docs": "Publish a status page in Kuma with the monitors you want here, then give its address and slug.",
+   "icon": {
+    "mono": "UK",
+    "color": "#3a9d5d"
+   },
+   "verified": "pending",
+   "driver": "uptime-kuma",
+   "platform": true,
+   "params": [
+    {
+     "key": "base",
+     "label": "Kuma address",
+     "placeholder": "https://kuma.example.edu",
+     "secret": false,
+     "required": true
+    },
+    {
+     "key": "slug",
+     "label": "Status page slug",
+     "secret": false,
+     "required": true
+    }
+   ]
+  },
+  {
+   "id": "manual",
+   "name": "Something nothing watches",
+   "category": "Your systems",
+   "pattern": "manual",
+   "pattern_label": "Reported by people",
+   "how": "No automatic source: people report issues on it. Printers, door access, AV, anything.",
+   "docs": "",
+   "icon": {
+    "mono": "MAN",
+    "color": "#4a4a5a"
+   },
+   "verified": "pending",
+   "driver": "manual",
+   "platform": true,
+   "params": []
+  }
+ ]
+}

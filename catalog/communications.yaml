@@ -1,0 +1,75 @@
+# Messaging, email delivery, phone and marketing platforms.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Communications
+entries:
+- id: twilio
+  name: Twilio
+  pattern: statuspage
+  how: 'Twilio''s public status page: incidents, maintenance and components.'
+  link: https://status.twilio.com/
+  icon:
+    mono: Tw
+    color: '#c4122f'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.twilio.com/api/v2/summary.json
+- id: sendgrid
+  name: SendGrid
+  pattern: statuspage
+  how: 'SendGrid''s public status page: incidents, maintenance and components.'
+  link: https://status.sendgrid.com/
+  icon:
+    mono: SG
+    color: '#1a82e2'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.sendgrid.com/api/v2/summary.json
+- id: mailchimp
+  name: Mailchimp
+  pattern: statuspage
+  how: 'Mailchimp''s public status page: incidents, maintenance and components.'
+  link: https://status.mailchimp.com/
+  icon:
+    mono: MC
+    color: '#c9a400'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.mailchimp.com/api/v2/summary.json
+- id: hubspot
+  name: HubSpot
+  pattern: statuspage
+  how: 'HubSpot''s public status page: incidents, maintenance and components.'
+  link: https://status.hubspot.com/
+  icon:
+    mono: HS
+    color: '#ff7a59'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.hubspot.com/api/v2/summary.json
+- id: dialpad
+  name: Dialpad
+  pattern: statuspage
+  how: 'Dialpad''s public status page: incidents, maintenance and components.'
+  link: https://status.dialpad.com/
+  icon:
+    mono: Dp
+    color: '#6c3dff'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.dialpad.com/api/v2/summary.json

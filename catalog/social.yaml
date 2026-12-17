@@ -1,0 +1,25 @@
+# Provider announcements on social platforms. Advisory signal: never on its own enough for red.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Social & community
+entries:
+- id: bluesky-account
+  name: Bluesky account
+  pattern: social
+  how: 'Outage posts from a provider''s Bluesky account (free public API). Yellow at most: social posts are advisory.'
+  docs: X (Twitter) needs a paid API plan, so it isn't built in; many providers also post on Bluesky or an RSS feed.
+    Use the provider's support or status account.
+  icon:
+    mono: BS
+    color: '#1185fe'
+  params:
+  - key: handle
+    label: Handle
+    placeholder: support.example.com
+  link: https://bsky.app/profile/{{handle}}
+  connector:
+    driver: bluesky
+    sensitivity: public
+    every: 15m
+    options:
+      handle: '{{handle}}'

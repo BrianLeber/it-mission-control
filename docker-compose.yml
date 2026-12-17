@@ -1,0 +1,18 @@
+# docker compose up -d   →   http://<host>:8080
+# Put it behind HTTPS (Caddy, nginx, IIS, Cloudflare Tunnel) and set IMC_PUBLIC_URL to that address.
+services:
+  mission-control:
+    build: .
+    image: it-mission-control:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      IMC_PUBLIC_URL: ${IMC_PUBLIC_URL:-http://localhost:8080}
+      # Optional: your own connectors folder, mounted below.
+      # IMC_CONNECTORS: /connectors
+    volumes:
+      - imc-data:/data
+      # - ./my-connectors:/connectors:ro
+volumes:
+  imc-data:

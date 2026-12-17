@@ -1,0 +1,86 @@
+# Identity, password management and security services.
+# Every entry is confirmed on its first successful poll; a wrong address shows as
+# NO SIGNAL with the error, never as a false OK.
+category: Identity & security
+entries:
+- id: 1password
+  name: 1Password
+  pattern: statuspage
+  how: '1Password''s public status page: incidents, maintenance and components.'
+  link: https://status.1password.com/
+  icon:
+    mono: 1P
+    color: '#0a5cd7'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.1password.com/api/v2/summary.json
+- id: bitwarden
+  name: Bitwarden
+  pattern: statuspage
+  how: 'Bitwarden''s public status page: incidents, maintenance and components.'
+  link: https://status.bitwarden.com/
+  icon:
+    mono: Bw
+    color: '#175ddc'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.bitwarden.com/api/v2/summary.json
+- id: duo
+  name: Duo Security
+  pattern: statuspage
+  how: 'Duo Security''s public status page: incidents, maintenance and components.'
+  link: https://status.duo.com/
+  icon:
+    mono: Duo
+    color: '#6bbf4e'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://status.duo.com/api/v2/summary.json
+  docs: Duo runs several deployments; this page covers all of them. Mark the ones you're not on as not used.
+- id: cloudflare
+  name: Cloudflare
+  pattern: statuspage
+  how: 'Cloudflare''s public status page: incidents, maintenance and components.'
+  link: https://www.cloudflarestatus.com/
+  icon:
+    mono: CF
+    color: '#c35a00'
+  connector:
+    driver: statuspage
+    sensitivity: public
+    every: 15m
+    options:
+      url: https://www.cloudflarestatus.com/api/v2/summary.json
+    platform: true
+  docs: Hundreds of components (one per data center). Mark the regions you don't depend on as not used.
+- id: okta-org
+  name: Okta
+  pattern: http
+  how: Reachability and response time of your Okta sign-in page, checked from this server.
+  docs: Okta's public status site has no documented feed, so this checks your own org's sign-in page instead. It
+    catches outages that affect you; add a Bluesky or email source later for Okta's announcements.
+  link: https://status.okta.com/
+  icon:
+    mono: Ok
+    color: '#2b2bd6'
+  params:
+  - key: org
+    label: Okta org address
+    placeholder: yourorg.okta.com
+  connector:
+    driver: http
+    sensitivity: viewer
+    every: 5m
+    criticality: high
+    options:
+      url: https://{{org}}/
+      slow_ms: 3000
