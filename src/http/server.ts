@@ -82,7 +82,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
   // ---------- checks ----------
   route("GET", "/api/checks", c => {
     if (c.principal.kind === "anonymous" && !publicBoard()) throw new AccessError(c.boardExpired ? "Board access expired" : "Sign in required", 401);
-    return { now: Date.now(), checks: visibleChecks(engine, c.principal, { includeSensitivity: can(c.principal, "manage_connectors") }) };
+    return { now: Date.now(), checks: visibleChecks(engine, c.principal, { includeSensitivity: can(c.principal, "manage_connectors"), internal: c.principal.kind !== "anonymous" }) };
   }, "view");
   const op = (path: string, fn: (id: string, c: Ctx) => void) => route("POST", `/api/checks/:id/${path}`, c => {
     visible(c.principal, c.params.id); fn(c.params.id, c); return { ok: true };

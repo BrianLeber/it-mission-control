@@ -1454,8 +1454,8 @@ function renderPanel() {
         <dt>Signal</dt><dd>${s.via} · ${s.src}</dd>
         <dt>Last heard</dt><dd>${fmtStamp(s.lastSeen)} (${seenText(s)})</dd>
         <dt>In state since</dt><dd>${fmtStamp(s.since)}</dd>
-        ${s.snooze ? `<dt>Snoozed</dt><dd>by ${esc(s.snooze.by)} until ${fmtClock(s.snooze.until)}${s.snooze.note ? ` · "${esc(s.snooze.note)}"` : ""}. Lights up again if it is still open then, or sooner if it gets worse.</dd>` : ""}
-        ${s.parked ? `<dt>Parked</dt><dd>by ${esc(s.parked.by)} ${fmtStamp(s.parked.at)}, until ${esc(s.parked.until)}: ${esc(s.parked.reason)}</dd>` : ""}
+        ${s.snooze ? `<dt>Snoozed</dt><dd>${s.snooze.by ? `by ${esc(s.snooze.by)} ` : ""}until ${fmtClock(s.snooze.until)}${s.snooze.note ? ` · "${esc(s.snooze.note)}"` : ""}. Lights up again if it is still open then, or sooner if it gets worse.</dd>` : ""}
+        ${s.parked ? `<dt>Parked</dt><dd>${s.parked.by ? `by ${esc(s.parked.by)} ` : ""}${fmtStamp(s.parked.at)}, until ${esc(s.parked.until)}: ${esc(s.parked.reason)}</dd>` : ""}
         ${s.peak && Date.now() - s.peak.at < PEAK_HOLD && s.state === "ok" ? `<dt>Peak hold</dt><dd>${STATES[s.peak.state].label.toLowerCase()} for ${fmtDur(s.peak.dur)}, cleared ${fmtStamp(s.peak.at)}</dd>` : ""}
       </dl>
       ${canOperate() && MODE !== "public" && !kiosk ? `<div class="size-pick"><h4 class="p-sub" style="margin:0">Card size</h4>

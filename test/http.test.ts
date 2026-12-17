@@ -144,6 +144,48 @@ test("public board shows public checks to anyone", async () => {
   await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: false } });
 });
 
+test("public board hides who snoozed or parked a check, and why", async () => {
+  const admin = await signIn("admin", "admin-password-123"), tech = await signIn("tech", "tech-password-123");
+  const anonGitHub = async () => {
+    const r = await call("/api/checks");
+    assert.equal(r.status, 200);
+    return r.data.checks.find((c: any) => c.id === "github");
+  };
+  const assertNoOperatorDetail = (gh: any) => {
+    const json = JSON.stringify(gh);
+    for (const secret of ["tech", "Vendor ETA 3pm per Dana", "Waiting on renewal PO 4471"]) assert.ok(!json.includes(secret), `public view leaks ${secret}: ${json}`);
+    assert.ok(gh.log.every((e: any) => e.o !== "Mission Control"), "operator lines stay off the public log");
+    assert.ok(gh.log.some((e: any) => /Actions delayed/.test(e.m)), "source events still show");
+  };
+  await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: true } });
+  try {
+    assert.equal((await call("/api/checks/github/snooze", { method: "POST", cookie: tech, body: { minutes: 30, note: "Vendor ETA 3pm per Dana" } })).status, 200);
+    const snoozed = await anonGitHub();
+    assert.equal(snoozed.state, "ack");
+    assert.deepEqual(Object.keys(snoozed.snooze), ["until"]);
+    assert.ok(snoozed.snooze.until > Date.now());
+    assertNoOperatorDetail(snoozed);
+
+    const until = new Date(Date.now() + 7 * 864e5).toISOString();
+    assert.equal((await call("/api/checks/github/park", { method: "POST", cookie: tech, body: { reason: "Waiting on renewal PO 4471", until } })).status, 200);
+    const parked = await anonGitHub();
+    assert.equal(parked.parked.reason, "Known issue");
+    assert.equal(parked.parked.by, undefined);
+    assert.equal(parked.parked.until, Date.parse(until));
+    assert.ok(parked.parked.untilLabel && parked.parked.untilLabel !== "unparked");
+    assertNoOperatorDetail(parked);
+
+    // The team still sees everything.
+    const internal = (await call("/api/checks", { cookie: tech })).data.checks.find((c: any) => c.id === "github");
+    assert.equal(internal.parked.by, "tech");
+    assert.equal(internal.parked.reason, "Waiting on renewal PO 4471");
+    assert.ok(internal.log.some((e: any) => e.m === 'Snoozed 30m by tech: "Vendor ETA 3pm per Dana"'));
+  } finally {
+    await call("/api/checks/github/unpark", { method: "POST", cookie: tech });
+    await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: false } });
+  }
+});
+
 test("credentials are write-only", async () => {
   const admin = await signIn("admin", "admin-password-123");
   assert.equal((await call("/api/secrets/front_api_token", { method: "PUT", cookie: admin, body: { value: "tok-123456" } })).status, 200);

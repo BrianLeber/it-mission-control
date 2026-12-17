@@ -18,8 +18,10 @@ export interface CheckView {
   state: State; since: number; msg: string; lastSeen: number; monitoredFrom: number;
   incidents: { start: number; end: number | null; state: string }[];
   log: { t: number; state: string; m: string; o: string }[];
-  parked: (Parked & { untilLabel: string }) | null;
-  snooze: Pick<Snooze, "by" | "until" | "note"> | null;
+  /** For public viewers (`internal: false`) `by` is absent and `reason` is a neutral "Known issue". */
+  parked: (Omit<Parked, "by"> & { by?: string; untilLabel: string }) | null;
+  /** For public viewers only `until` is present. */
+  snooze: (Pick<Snooze, "until"> & Partial<Pick<Snooze, "by" | "note">>) | null;
   peak: { state: State; at: number; dur: number } | null;
   /** Open incidents, so the card and panel can show references and tracking without another call. */
   issues: { id: number; ref: string | null; summary: string; state: string; openedAt: number; tracked: boolean; components: string[]; manual: boolean; ignored: boolean }[];
@@ -55,7 +57,21 @@ function hashColor(s: string) {
   return `hsl(${h % 360} 45% 32%)`;
 }
 
-export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensitivity?: boolean } = {}, now = Date.now()): CheckView[] {
+/** Who did what, and why: operator actions are logged with this origin and carry names and notes. */
+const OPERATOR_ORIGIN = "Mission Control";
+const PUBLIC_PARK_REASON = "Known issue";
+
+/** The public board's log: source and monitor events only, with people's names taken off their own reports. */
+function publicLog(log: CheckView["log"]): CheckView["log"] {
+  return log.filter(e => e.o !== OPERATOR_ORIGIN).map(e => e.o.startsWith("Reported by ") ? { ...e, o: "Reported by our team" } : e);
+}
+
+/**
+ * `internal: false` is for viewers outside the team (the anonymous public board): they see state and timing,
+ * but not who snoozed or parked a check, their notes and reasons, or the operator lines in the log.
+ */
+export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensitivity?: boolean; internal?: boolean } = {}, now = Date.now()): CheckView[] {
+  const internal = opts.internal !== false;
   const spansQ = engine.db.prepare("SELECT state, start, end FROM spans WHERE check_id = ? AND (end IS NULL OR end > ?) ORDER BY start");
   const logQ = engine.db.prepare("SELECT t, state, message AS m, origin AS o FROM events WHERE check_id = ? ORDER BY t DESC, id DESC LIMIT 40");
   const out: CheckView[] = [];
@@ -73,9 +89,12 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
       state: st.state, since: st.since, msg: st.summary || "Waiting for first reading",
       lastSeen: st.last_ok_at ?? st.monitored_from, monitoredFrom: st.monitored_from,
       incidents: spans,
-      log: logQ.all(c.id) as CheckView["log"],
-      parked: parked && { ...parked, untilLabel: parked.until ? new Date(parked.until).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "unparked" },
-      snooze: snooze && { by: snooze.by, until: snooze.until, note: snooze.note },
+      log: internal ? logQ.all(c.id) as CheckView["log"] : publicLog(logQ.all(c.id) as CheckView["log"]),
+      parked: parked && {
+        ...(internal ? parked : { at: parked.at, until: parked.until, reason: PUBLIC_PARK_REASON }),
+        untilLabel: parked.until ? new Date(parked.until).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "unparked",
+      },
+      snooze: snooze && (internal ? { by: snooze.by, until: snooze.until, note: snooze.note } : { until: snooze.until }),
       peak: st.state === "ok" ? peakOf(spans, now) : null,
       issues: engine.openIssues(c.id).map(i => ({ id: i.id, ref: i.ref ?? null, summary: i.summary, state: i.state, openedAt: i.opened_at, tracked: !!i.tracked_at,
         components: JSON.parse(i.components ?? "[]"), manual: !!i.manual, ignored: !!i.ignored })),
