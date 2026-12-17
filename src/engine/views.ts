@@ -1,7 +1,7 @@
 import { canSee, type Principal } from "../access/policy.ts";
 import type { Connector } from "../connectors/schema.ts";
 import { DRIVERS } from "../connectors/drivers/index.ts";
-import type { Parked, Snooze, State } from "../model.ts";
+import { ACTION_RANK, type Action, type Parked, type Snooze, type State } from "../model.ts";
 import { DAY, MIN } from "../util/duration.ts";
 import type { Engine } from "./engine.ts";
 import { originFor } from "./runner.ts";
@@ -22,7 +22,10 @@ export interface CheckView {
   snooze: Pick<Snooze, "by" | "until" | "note"> | null;
   peak: { state: State; at: number; dur: number } | null;
   /** Open incidents, so the card and panel can show references and tracking without another call. */
-  issues: { id: number; ref: string | null; summary: string; state: string; openedAt: number; tracked: boolean; components: string[]; manual: boolean; ignored: boolean }[];
+  issues: { id: number; ref: string | null; summary: string; state: string; openedAt: number; tracked: boolean; components: string[]; manual: boolean; ignored: boolean;
+    action: Action; owner: string | null; nextStep: string | null }[];
+  /** Whose move it is across the counted open incidents: ours beats vendor's beats none. Null when nothing is open. */
+  action: Action | null;
   /** Platforms only: one entry per part, with its own state from the open issues touching it. */
   platform: boolean;
   demo: boolean;
@@ -55,7 +58,7 @@ function hashColor(s: string) {
   return `hsl(${h % 360} 45% 32%)`;
 }
 
-export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensitivity?: boolean } = {}, now = Date.now()): CheckView[] {
+export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensitivity?: boolean; /** Owner and next step are internal notes: off for anonymous viewers. */ internal?: boolean } = {}, now = Date.now()): CheckView[] {
   const spansQ = engine.db.prepare("SELECT state, start, end FROM spans WHERE check_id = ? AND (end IS NULL OR end > ?) ORDER BY start");
   const logQ = engine.db.prepare("SELECT t, state, message AS m, origin AS o FROM events WHERE check_id = ? ORDER BY t DESC, id DESC LIMIT 40");
   const out: CheckView[] = [];
@@ -66,6 +69,7 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
     const spans = spansQ.all(c.id, now - HISTORY) as { state: string; start: number; end: number | null }[];
     const parked: Parked | null = st.parked ? JSON.parse(st.parked) : null;
     const snooze: Snooze | null = st.snooze ? JSON.parse(st.snooze) : null;
+    const open = engine.openIssues(c.id);
     out.push({
       id: c.id, name: c.name, group: c.group,
       mono: c.icon?.mono ?? initials(c.name), brand: c.icon?.color ?? hashColor(c.id),
@@ -77,8 +81,10 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
       parked: parked && { ...parked, untilLabel: parked.until ? new Date(parked.until).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "unparked" },
       snooze: snooze && { by: snooze.by, until: snooze.until, note: snooze.note },
       peak: st.state === "ok" ? peakOf(spans, now) : null,
-      issues: engine.openIssues(c.id).map(i => ({ id: i.id, ref: i.ref ?? null, summary: i.summary, state: i.state, openedAt: i.opened_at, tracked: !!i.tracked_at,
-        components: JSON.parse(i.components ?? "[]"), manual: !!i.manual, ignored: !!i.ignored })),
+      issues: open.map(i => ({ id: i.id, ref: i.ref ?? null, summary: i.summary, state: i.state, openedAt: i.opened_at, tracked: !!i.tracked_at,
+        components: JSON.parse(i.components ?? "[]"), manual: !!i.manual, ignored: !!i.ignored,
+        action: i.action ?? "none", owner: opts.internal === false ? null : i.owner ?? null, nextStep: opts.internal === false ? null : i.next_step ?? null })),
+      action: checkAction(open),
       platform: c.platform || c.components.length > 0,
       demo: c.demo, size: engine.size(c.id), criticality: c.criticality, label: c.label ?? null, client: c.client ?? null, tags: c.tags ?? [],
       components: c.platform || c.components.length ? componentStates(engine, c.id) : [],
@@ -86,6 +92,17 @@ export function visibleChecks(engine: Engine, p: Principal, opts: { includeSensi
     });
   }
   return out;
+}
+
+/** The check's action: the most demanding one among open incidents that count. */
+export function checkAction(open: { action?: Action; ignored?: number }[]): Action | null {
+  let best: Action | null = null;
+  for (const i of open) {
+    if (i.ignored) continue;
+    const a = i.action ?? "none";
+    if (!best || ACTION_RANK[a] > ACTION_RANK[best]) best = a;
+  }
+  return best;
 }
 
 function componentStates(engine: Engine, checkId: string): CheckView["components"] {

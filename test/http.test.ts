@@ -347,3 +347,34 @@ test("tags and the client roll-up: admins tag, boards follow tags, everyone sees
   assert.match(await rpc("tag_connector", { id: "payroll", tags: ["x"] }), /No connector/);
   assert.ok((await rpc("client_overview", {})).some((r: any) => r.key === "TKU"));
 });
+
+test("whose move: technicians set action, owner and next step; viewers can't; the public board never sees the owner", async () => {
+  const tech = await signIn("tech", "tech-password-123");
+  const [gh] = (await call("/api/incidents?status=open&check=github", { cookie: tech })).data.incidents;
+  assert.equal(gh.action, "vendor", "a vendor status feed is the vendor's move");
+  assert.equal((await call("/api/incidents?status=open&action=ours&check=github", { cookie: tech })).data.incidents.length, 0);
+
+  const r = await call(`/api/incidents/${gh.id}/action`, { method: "PUT", cookie: tech, body: { action: "ours", owner: "Dana", next_step: "Pause the deploy pipeline" } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data, { action: "ours", owner: "Dana", nextStep: "Pause the deploy pipeline" });
+  assert.equal((await call(`/api/incidents/${gh.id}/action`, { method: "PUT", cookie: tech, body: { action: "mine" } })).status, 400);
+  const card = (await call("/api/checks", { cookie: tech })).data.checks.find((c: any) => c.id === "github");
+  assert.equal(card.action, "ours");
+  assert.equal(card.issues[0].owner, "Dana");
+
+  const fin = await signIn("fin", "fin-password-1234");
+  assert.equal((await call(`/api/incidents/${gh.id}/action`, { method: "PUT", cookie: fin, body: { action: "none" } })).status, 403, "viewers can't operate");
+  assert.notEqual((await call(`/api/incidents/${gh.id}/action`, { method: "PUT", body: { action: "none" } })).status, 200, "anonymous can't operate");
+
+  const admin = await signIn("admin", "admin-password-123");
+  await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: true } });
+  try {
+    const pub = (await call("/api/checks")).data.checks.find((c: any) => c.id === "github");
+    assert.equal(pub.action, "ours");
+    assert.equal(pub.issues[0].owner, null);
+    assert.equal(pub.issues[0].nextStep, null);
+    assert.equal((await call(`/api/incidents/${gh.id}`)).data.owner, null);
+  } finally {
+    await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: false } });
+  }
+});

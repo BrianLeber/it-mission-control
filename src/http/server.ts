@@ -23,6 +23,7 @@ import { getIncident, incidentMarkdown, listIncidents, type IncidentStatus } fro
 import { buildMcpServer } from "../mcp/tools.ts";
 import { secretRefs, type Vault } from "../secrets/vault.ts";
 import { log } from "../util/log.ts";
+import type { Action } from "../model.ts";
 
 export interface AppConfig {
   uiFile: string;
@@ -82,7 +83,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
   // ---------- checks ----------
   route("GET", "/api/checks", c => {
     if (c.principal.kind === "anonymous" && !publicBoard()) throw new AccessError(c.boardExpired ? "Board access expired" : "Sign in required", 401);
-    return { now: Date.now(), checks: visibleChecks(engine, c.principal, { includeSensitivity: can(c.principal, "manage_connectors") }) };
+    return { now: Date.now(), checks: visibleChecks(engine, c.principal, { includeSensitivity: can(c.principal, "manage_connectors"), internal: c.principal.kind !== "anonymous" }) };
   }, "view");
   const op = (path: string, fn: (id: string, c: Ctx) => void) => route("POST", `/api/checks/:id/${path}`, c => {
     visible(c.principal, c.params.id); fn(c.params.id, c); return { ok: true };
@@ -113,6 +114,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     return { incidents: listIncidents(engine, c.principal, {
       status: (["open", "closed", "tracked", "archived", "ignored", "reported", "all"].includes(s ?? "") ? s : "all") as IncidentStatus,
       check: c.url.searchParams.get("check") ?? undefined, q: c.url.searchParams.get("q") ?? undefined,
+      action: (c.url.searchParams.get("action") || undefined) as Action | undefined,
       limit: Math.min(Number(c.url.searchParams.get("limit")) || 200, 1000),
     }) };
   }, "view");
@@ -160,6 +162,14 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     engine.setRelevance(conn.id, c.params.name, rel, actor(c.principal), c.body?.note ? String(c.body.note).slice(0, 200) : undefined);
     return { ok: true };
   }, "manage_connectors");
+  // Whose move: { action: "ours" | "vendor" | "none", owner?, next_step? }. Omitted fields keep their value.
+  route("PUT", "/api/incidents/:id/action", c => {
+    const i = incident(c.principal, c.params.id), b = c.body ?? {};
+    const str = (k: string) => !(k in b) ? undefined : b[k] === null ? null : String(b[k]);
+    engine.setAction(i.id, { action: str("action") ?? undefined, owner: str("owner"), nextStep: str("next_step") }, actor(c.principal));
+    const after = incident(c.principal, c.params.id);
+    return { action: after.action, owner: after.owner, nextStep: after.nextStep };
+  }, "operate");
   route("POST", "/api/incidents/:id/notes", c => { const i = incident(c.principal, c.params.id); engine.addNote(i.id, String(c.body?.text ?? ""), actor(c.principal)); return { ok: true }; }, "operate");
 
   // ---------- push sources ----------

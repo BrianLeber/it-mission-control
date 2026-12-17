@@ -39,7 +39,7 @@ questions? If it does neither, it doesn't ship.
 | Current state | Card border, master meter, board; platform page per part | History strip per check and per part | — |
 | Current issues | Needs attention, card text with vendor reference, Log → Open | Incident timeline (vendor posts, our notes) | — |
 | Been any issues? | PEAK hold (30 min), recent-changes ticker | Log (tracked, archived, all), Markdown export | 90-day records; archived kept permanently |
-| Take action? | Colors and severity order; snooze for "seen, working on it" | Notes on the timeline | — |
+| Take action? | **Whose move** (Ours, Vendor's, None) with owner and next step; Ours sorts first; snooze for "seen, working on it" | Action changes and notes on the timeline; Log → Ours is the queue | — |
 
 **Surfacing signal:** vendor feeds and our own systems in one place; **reported issues**
 for problems a vendor hasn't acknowledged (Sway); vendor references and impact text on the
@@ -81,11 +81,9 @@ retrospect.
 
 ### Gaps against the North Star (next work, in priority order)
 
-1. **"Do we need to take action?" is implicit.** Color says how bad, not whose move it is.
-   Proposal: every counted incident carries an **action state**: *Ours* (we need to do
-   something), *Vendor's* (wait and communicate), or *None* (informational). Plus an
-   optional owner and next step. The board's attention zone sorts by "Ours" first. This is
-   the biggest remaining step toward "actionable".
+1. ✅ **"Do we need to take action?" is explicit.** Every incident carries an **action**:
+   *Ours* (we need to do something), *Vendor's* (wait and communicate), or *None*
+   (informational), plus an optional owner and next step. See "Whose move" below.
 2. **Analysis has records but no reports.** Add a Reports view: availability per service
    and per part (from history spans), incident count and time to resolve, and a **noise
    ledger** per source (false alarms, ignored, parked, flapping). The ledger shows which
@@ -188,6 +186,29 @@ Online, Sway, Teams…). Each part has its own state, current issue and history 
   use still counts. The change applies to open incidents immediately, can be undone, and
   is logged with who made it. It needs connector rights, because it's a standing decision
   about what we run.
+
+### Whose move: action, owner, next step
+
+Color says how bad; the action says whose move it is.
+
+| Default when an incident opens | Action |
+|---|---|
+| Planned maintenance | None |
+| Can't read the source (NO SIGNAL from our side) | Ours |
+| Reported by a person | Ours |
+| Vendor status feeds (Statuspage, Slack, Google, Microsoft Graph, RSS, Bluesky) | Vendor's |
+| Everything else (HTTP, heartbeats, webhooks, JSON APIs, Uptime Kuma…) | Ours |
+
+A connector file can set `action:` to override the default for its source. Until a person
+chooses, the action follows the incident (maintenance that becomes an outage turns into the
+vendor's move). Once someone sets it, automation never changes it. Each change is one line
+on the timeline. Owner, next step and our notes are internal: anonymous viewers of a public board see
+whose move it is and what the source said, but not who owns it, what's next, or the team's
+notes and actions on the timeline.
+
+Where it shows: an **OURS · owner** chip on cards (outlined **VENDOR'S** for the vendor),
+our move first in Needs attention and on the TV board, an **Ours** filter in the Log, and an
+Action line in the Markdown export.
 
 ### Reported issues (manual entries)
 

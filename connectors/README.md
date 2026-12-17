@@ -37,6 +37,8 @@ every: 1h                  # normal poll interval
 fast_every: 5m             # poll interval while not operational
 release: 2                 # clean polls needed before an issue clears
 grace: 2                   # NO SIGNAL after this many intervals without a good reading
+action: vendor             # whose move a new incident is: ours | vendor | none
+                           # (default: vendor for vendor status feeds, ours for everything else)
 options:                   # driver-specific
   url: https://www.githubstatus.com/api/v2/summary.json
 ```

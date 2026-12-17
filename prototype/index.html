@@ -343,6 +343,14 @@ body.mode-live .demo-only, body.mode-public .demo-only, body.mode-public #b-allo
 .inc-when { font-family: var(--f-data); font-size: 11px; color: var(--dim); white-space: nowrap; }
 .badge { font-family: var(--f-data); font-size: 10px; font-weight: 600; letter-spacing: .06em; border: 1px solid var(--faint); color: var(--dim); border-radius: 3px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
 .badge.trk { border-color: var(--fg); color: var(--fg); }
+/* whose move: ours is the call to act, so it's solid; the vendor's is outlined; none says nothing */
+.act-chip { font-family: var(--f-data); font-size: 11px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; border-radius: 3px; padding: 0 5px; border: 1px solid var(--fg); }
+.act-chip[data-act="ours"] { background: var(--fg); color: var(--bg); }
+.act-chip[data-act="vendor"] { color: var(--dim); border-color: var(--faint); }
+.badge.act-ours { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.act-form { display: grid; gap: 8px; }
+.act-form .row2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+@media (max-width: 600px) { .act-form .row2 { grid-template-columns: 1fr; } }
 .trk-chip { font-family: var(--f-data); font-size: 11px; font-weight: 600; color: var(--fg); white-space: nowrap; }
 .inc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .inc-head .inc-ref { font-size: 15px; }
@@ -696,12 +704,15 @@ function seedLog(s) {
 // Demo keeps them in memory; live mode asks the server; public mode shows open ones only.
 let INCIDENTS = [];
 let nextIncId = 1;
+/** Whose move a new incident is, before anyone decides: vendors fix their SaaS, we fix ours, maintenance is nobody's. */
+const demoAction = (s, state, manual) => state === "maint" ? "none" : manual || s?.group !== "Public SaaS" ? "ours" : "vendor";
 function seedIncidents(cs) {
   const out = [];
   const name = id => cs.find(c => c.id === id)?.name ?? id;
   const add = (checkId, o) => out.push({
     id: nextIncId++, checkId, checkName: name(checkId), ref: null, detail: null, url: cs.find(c => c.id === checkId)?.url ?? null,
-    startedAt: null, closedAt: null, closeReason: null, tracked: null, archived: null, worst: o.state, updates: [], components: [], manual: false, ignored: false, ...o,
+    startedAt: null, closedAt: null, closeReason: null, tracked: null, archived: null, worst: o.state, updates: [], components: [], manual: false, ignored: false,
+    owner: null, nextStep: null, actionBy: null, action: demoAction(cs.find(c => c.id === checkId), o.state, o.manual), ...o,
   });
   const c = id => cs.find(x => x.id === id);
   // Open: one per lit card. SP1489449 is the real-world example (timeline text is sample wording).
@@ -797,6 +808,7 @@ function demoIncident(s, state, msg, origin, opts) {
     const ref = (msg.match(/\b([A-Z]{2}\d{5,})\b/) || [])[1] || null;
     INCIDENTS.unshift({ id: nextIncId++, checkId: s.id, checkName: s.name, ref, title: msg.replace(/^(Incident|Email|Classifier): /, ""), detail: null, url: s.url,
       components: [], manual: false, ignored: false, state, worst: state, openedAt: now, startedAt: null, closedAt: null, closeReason: null, tracked: null, archived: null,
+      action: demoAction(s, state), owner: null, nextStep: null, actionBy: null,
       updates: [{ t: now, kind: "opened", state, text: `${STATES[state].label}: ${msg}`, by: origin }] });
   } else if (state === "ack") {
     open.state = "ack"; open.updates.push({ t: now, kind: "action", state: "ack", text: msg.replace(/ by you$/, ""), by: "you" });
@@ -851,10 +863,11 @@ const demoIncidents = {
     const q = (f.q || "").trim().toLowerCase();
     return INCIDENTS.filter(i =>
       (!f.check || i.checkId === f.check) &&
+      (!f.action || (i.action || "none") === f.action) &&
       (f.status === "open" ? !i.closedAt && !i.ignored : f.status === "closed" ? !!i.closedAt : f.status === "tracked" ? !!i.tracked : f.status === "archived" ? !!i.archived
         : f.status === "ignored" ? !!i.ignored : f.status === "reported" ? !!i.manual : true) &&
       (!q || [i.ref, i.title, i.detail, i.checkName, ...(i.components || [])].some(x => x && x.toLowerCase().includes(q))))
-      .sort((a, b) => (!!a.closedAt - !!b.closedAt) || b.openedAt - a.openedAt).slice(0, f.limit || 200);
+      .sort((a, b) => (!!a.closedAt - !!b.closedAt) || (!a.closedAt && ACT_RANK[b.action || "none"] - ACT_RANK[a.action || "none"]) || b.openedAt - a.openedAt).slice(0, f.limit || 200);
   },
   async get(id) { await sleep0(); const i = INCIDENTS.find(x => x.id === id); return i && { ...i, updates: [...i.updates].sort((a, b) => a.t - b.t) }; },
   async track(id, on) {
@@ -870,11 +883,24 @@ const demoIncidents = {
     i.updates.push({ t: Date.now(), kind: "action", text: on ? "Archived: kept permanently" : "Removed from the archive", by: "you" });
   },
   async note(id, text) { INCIDENTS.find(x => x.id === id).updates.push({ t: Date.now(), kind: "note", text, by: "you" }); },
+  async setAction(id, f) {
+    const i = INCIDENTS.find(x => x.id === id);
+    if (i.closedAt) throw new Error("This incident is closed. Add a note to record any follow-up.");
+    const tidy = v => (v || "").trim().replace(/\s+/g, " ") || null;
+    const next = { action: f.action ?? i.action, owner: "owner" in f ? tidy(f.owner) : i.owner, nextStep: "next_step" in f ? tidy(f.next_step) : i.nextStep };
+    const ch = [];
+    if (next.action !== i.action) ch.push(`Action: ${ACT_LABEL[next.action]}`);
+    if (next.owner !== i.owner) ch.push(next.owner ? `Owner: ${next.owner}` : "Owner cleared");
+    if (next.nextStep !== i.nextStep) ch.push(next.nextStep ? `Next step: ${next.nextStep}` : "Next step cleared");
+    if (!ch.length) return;
+    Object.assign(i, next, { actionBy: { by: "you", at: Date.now() } });
+    i.updates.push({ t: Date.now(), kind: "action", text: ch.join(" · "), by: "you" });
+  },
   async report(checkId, f) {
     const s = checks.find(c => c.id === checkId), now = Date.now(), id = nextIncId++;
     INCIDENTS.unshift({ id, checkId, checkName: s.name, ref: f.ref || null, title: f.title, detail: f.detail || null, url: null,
       state: f.state, worst: f.state, openedAt: now, startedAt: null, closedAt: null, closeReason: null, tracked: null, archived: null,
-      components: f.component ? [f.component] : [], manual: true, ignored: false,
+      components: f.component ? [f.component] : [], manual: true, ignored: false, action: "ours", owner: null, nextStep: null, actionBy: null,
       updates: [{ t: now, kind: "opened", state: f.state, text: `${STATES[f.state].label}: ${f.title}${f.detail ? ` (${f.detail})` : ""}`, by: "Reported by you" }] });
     s.log.unshift({ t: now, state: f.state, m: `Reported by you: ${f.component ? `${f.component}: ` : ""}${f.title}`, o: "Mission Control" });
     recomputeDemoCheck(s, "Reported by you");
@@ -905,7 +931,8 @@ const demoIncidents = {
   },
 };
 const liveIncidents = {
-  list: async (f = {}) => (await api(`incidents?${new URLSearchParams(Object.entries({ status: f.status || "all", q: f.q || "", check: f.check || "", limit: String(f.limit || 200) }).filter(([, v]) => v))}`)).incidents,
+  list: async (f = {}) => (await api(`incidents?${new URLSearchParams(Object.entries({ status: f.status || "all", action: f.action || "", q: f.q || "", check: f.check || "", limit: String(f.limit || 200) }).filter(([, v]) => v))}`)).incidents,
+  setAction: (id, f) => api(`incidents/${id}/action`, { method: "PUT", body: f }),
   get: id => api(`incidents/${id}`),
   track: (id, on) => api(`incidents/${id}/track`, { method: "POST", body: { on } }),
   archive: (id, on) => api(`incidents/${id}/archive`, { method: "POST", body: { on } }),
@@ -921,6 +948,22 @@ const publicIncidents = { ...demoIncidents,
 };
 const incStore = () => MODE === "live" ? liveIncidents : MODE === "public" ? publicIncidents : demoIncidents;
 const canManage = () => MODE === "demo" || perms.has("manage_connectors");
+// Whose move it is on a card: live checks carry it; the demo derives it from its incident records.
+const ACT_RANK = { ours: 3, vendor: 2, none: 1 };
+const ACT_LABEL = { ours: "Ours", vendor: "Vendor's", none: "None" };
+const openActs = s => MODE === "live" ? (s.issues || []).filter(i => !i.ignored)
+  : INCIDENTS.filter(i => i.checkId === s.id && !i.closedAt && !i.ignored);
+function actionOf(s) {
+  if (MODE === "live") return s.action || null;
+  return openActs(s).reduce((w, i) => !w || ACT_RANK[i.action || "none"] > ACT_RANK[w] ? i.action || "none" : w, null);
+}
+const ownerOf = s => openActs(s).find(i => i.action === "ours" && i.owner)?.owner || null;
+function actChip(s) {
+  const a = needsEye(s) ? actionOf(s) : null;
+  if (a !== "ours" && a !== "vendor") return "";
+  const who = a === "ours" ? ownerOf(s) : null;
+  return `<span class="act-chip" data-act="${a}" title="${a === "ours" ? `Our move${who ? `: ${esc(who)} has it` : ", nobody named yet"}` : "Waiting on the vendor; keep people informed"}">${a === "ours" ? "OURS" : "VENDOR'S"}${who ? ` · ${esc(who)}` : ""}</span>`;
+}
 const trackedRef = s => {
   const i = MODE === "live" ? (s.issues || []).find(x => x.tracked) : INCIDENTS.find(x => x.checkId === s.id && !x.closedAt && x.tracked);
   return i ? (i.ref || `#${i.id}`) : null;
@@ -1107,7 +1150,7 @@ function cardHTML(s) {
     <p class="c-msg">${esc(s.parked ? s.parked.reason : s.msg)}</p>
     ${compStrip(s)}
     ${histHTML(s, "card")}
-    <div class="c-foot"><span>${seenText(s)}</span>${trackedRef(s) ? `<span class="trk-chip" title="Tracked incident: kept as a record when it closes">◎ ${esc(trackedRef(s))}</span>` : ""}${isPlatform(s) && view !== "board" ? `<button class="linkbtn" data-plat="${s.id}" data-stop>parts ›</button>` : ""}${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" data-stop>source ↗</a>` : ""}</div>
+    <div class="c-foot"><span>${seenText(s)}</span>${actChip(s)}${trackedRef(s) ? `<span class="trk-chip" title="Tracked incident: kept as a record when it closes">◎ ${esc(trackedRef(s))}</span>` : ""}${isPlatform(s) && view !== "board" ? `<button class="linkbtn" data-plat="${s.id}" data-stop>parts ›</button>` : ""}${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener" data-stop>source ↗</a>` : ""}</div>
   </article>`;
 }
 function rowHTML(s) {
@@ -1132,6 +1175,8 @@ function tileHTML(s) {
 const rank = s => s.parked ? 0 : STATES[s.state].rank;
 const needsEye = s => !s.parked && ["crit", "warn", "stale", "ack"].includes(s.state);
 const bySeverity = (a, b) => rank(b) - rank(a) || b.since - a.since;
+/** Needs attention: our move first ("do we need to take action?"), then how bad. */
+const byAttention = (a, b) => (ACT_RANK[actionOf(b)] || 0) - (ACT_RANK[actionOf(a)] || 0) || bySeverity(a, b);
 // ---------- quick look: filter, clients and tags ----------
 function syncQ() {
   try {
@@ -1161,7 +1206,7 @@ function rollupOf(list, by) {
   return [...m].map(([key, items]) => {
     const counting = items.filter(c => !c.parked);
     const state = counting.reduce((w, c) => STATES[c.state].rank > STATES[w].rank ? c.state : w, "ok");
-    const attention = counting.filter(c => c.state !== "ok").sort(bySeverity);
+    const attention = counting.filter(c => c.state !== "ok").sort(byAttention);
     const worst = counting.filter(c => c.state === state);
     const since = state === "ok" ? Math.max(0, ...counting.map(c => c.since)) : Math.min(...worst.map(c => c.since));
     return { key, state, items, attention, since };
@@ -1279,7 +1324,7 @@ const logoHTML = s => `<button class="logo-chip" data-id="${s.id}" data-state="$
 
 function renderCards() {
   if (!autoFocus) return GROUPS.map(g => { const l = vis().filter(c => c.group === g); return section(g, l.length, `<div class="grid">${l.map(cardHTML).join("")}</div>`); }).join("");
-  const attn = vis().filter(needsEye).sort(bySeverity);
+  const attn = vis().filter(needsEye).sort(byAttention);
   const planned = vis().filter(c => c.state === "maint" && !c.parked);
   const calm = c => c.state === "ok" && !c.parked;
   let h = "";
@@ -1328,7 +1373,7 @@ function boardPref(s) {
 }
 const prio = s => s.parked ? -1 : CRIT[s.criticality || "normal"];
 function planBoard(list, { cols, rows }) {
-  const hot = list.filter(s => needsEye(s) || peakActive(s)).sort(bySeverity);
+  const hot = list.filter(s => needsEye(s) || peakActive(s)).sort(byAttention);
   const planned = list.filter(s => s.state === "maint" && !s.parked && !hot.includes(s));
   const calm = list.filter(s => !hot.includes(s) && !planned.includes(s))
     .sort((a, b) => prio(b) - prio(a) || b.since - a.since || a.name.localeCompare(b.name));
@@ -1588,7 +1633,7 @@ const incWhen = i => i.closedAt
   ? `lasted ${fmtDur(i.closedAt - (i.startedAt || i.openedAt))} · ${fmtDate(i.openedAt)}`
   : `open ${fmtDur(Date.now() - (i.startedAt || i.openedAt))}`;
 const incState = i => i.closedAt ? (i.state === "false" ? "false" : "ok") : i.state;
-const incBadges = i => `${i.manual ? `<span class="badge rep" title="Reported by our team; no vendor alert">REPORTED</span>` : ""}${i.ignored ? `<span class="badge" title="Touches only parts marked not used">IGNORED</span>` : ""}${i.tracked ? `<span class="badge trk">TRACKED</span>` : ""}${i.archived ? `<span class="badge">ARCHIVED</span>` : ""}`;
+const incBadges = i => `${!i.closedAt && i.action === "ours" && !i.ignored ? `<span class="badge act-ours" title="Our move${i.owner ? `: ${esc(i.owner)}` : ""}">OURS${i.owner ? ` · ${esc(i.owner)}` : ""}</span>` : ""}${i.manual ? `<span class="badge rep" title="Reported by our team; no vendor alert">REPORTED</span>` : ""}${i.ignored ? `<span class="badge" title="Touches only parts marked not used">IGNORED</span>` : ""}${i.tracked ? `<span class="badge trk">TRACKED</span>` : ""}${i.archived ? `<span class="badge">ARCHIVED</span>` : ""}`;
 async function fillPanelIncidents(s) {
   const box = document.getElementById("p-incidents"); if (!box) return;
   let list;
@@ -1638,12 +1683,18 @@ async function showIncident(id) {
         <dt>Detected</dt><dd>${fmtStamp(i.openedAt)}</dd>
         ${i.closedAt ? `<dt>Closed</dt><dd>${fmtStamp(i.closedAt)} · lasted ${fmtDur(i.closedAt - (i.startedAt || i.openedAt))}</dd>` : `<dt>Open for</dt><dd>${fmtDur(Date.now() - (i.startedAt || i.openedAt))}</dd>`}
         <dt>Worst</dt><dd>${STATES[i.worst]?.label.toLowerCase() ?? i.worst}</dd>
+        ${i.action && (!i.closedAt || i.actionBy) ? `<dt>Action</dt><dd>${{ ours: "<b>Ours</b>: we need to do something", vendor: "Vendor's: wait on them and keep people informed", none: "None: informational" }[i.action || "none"]}${i.owner ? ` · owner <b>${esc(i.owner)}</b>` : ""}${i.nextStep ? `<br>Next: ${esc(i.nextStep)}` : ""}${i.actionBy ? `<br><span class="small">set by ${esc(i.actionBy.by)}, ${fmtStamp(i.actionBy.at)}</span>` : `<br><span class="small">automatic, from the kind of source</span>`}</dd>` : ""}
         ${i.tracked ? `<dt>Tracked</dt><dd>by ${esc(i.tracked.by)} since ${fmtStamp(i.tracked.at)}${i.closedAt ? "" : ". Archived automatically when it closes."}</dd>` : ""}
         ${i.archived ? `<dt>Archived</dt><dd>by ${esc(i.archived.by)}, ${fmtStamp(i.archived.at)}. Kept permanently.</dd>` : i.closedAt ? `<dt>Kept</dt><dd>until ${fmtDate(i.closedAt + 90 * DAY)} unless archived</dd>` : ""}
       </dl>
       <div><h4 class="p-sub">Timeline</h4><ol class="log">${i.updates.map(u => `
         <li data-state="${u.state || st}" data-kind="${u.kind}"><time>${fmtStamp(u.t)}</time><span class="glyph">${u.kind === "note" ? "✎" : u.kind === "source" ? "↘" : u.state ? STATES[u.state]?.glyph ?? "·" : "·"}</span>
         <span class="m"><span class="kind">${KIND[u.kind] || u.kind.toUpperCase()}</span>${esc(u.text)}<span class="o">${esc(u.by || "")}</span></span></li>`).join("")}</ol></div>
+      ${op && !i.closedAt ? `<form class="act-form" id="inc-act"><h4 class="p-sub">Whose move</h4>
+        <div class="seg" role="group" aria-label="Whose move">${["ours", "vendor", "none"].map(a => `<button type="button" data-act="${a}" aria-pressed="${(i.action || "none") === a}">${ACT_LABEL[a]}</button>`).join("")}</div>
+        <div class="row2"><label class="field"><span>Owner</span><input id="act-owner" maxlength="60" value="${esc(i.owner || "")}" placeholder="Who has it"></label>
+        <label class="field"><span>Next step</span><input id="act-next" maxlength="200" value="${esc(i.nextStep || "")}" placeholder="e.g. Call the account rep"></label></div>
+        <div class="actions"><button class="btn" type="submit">Save</button></div></form>` : ""}
       ${op ? `<form class="note-form" id="inc-note"><label class="field"><span>Add a note</span><textarea id="inc-note-text" rows="3" placeholder="What you saw, who you told, what you did"></textarea></label>
         <div class="actions"><button class="btn primary" type="submit">Add note</button></div></form>` : ""}
       <div id="md-box" hidden></div>
@@ -1658,6 +1709,17 @@ async function showIncident(id) {
     const note = $("inc-note-text")?.value.trim();
     incStore().resolve(id, note || undefined).then(() => { toast("Resolved."); after(); }, e => toast(e.message));
   };
+  if ($("inc-act")) {
+    let pick = i.action || "none";
+    $("inc-act").querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+      pick = b.dataset.act; $("inc-act").querySelectorAll("[data-act]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    });
+    $("inc-act").onsubmit = e => {
+      e.preventDefault();
+      incStore().setAction(id, { action: pick, owner: $("act-owner").value, next_step: $("act-next").value })
+        .then(() => { toast(pick === "ours" ? "Marked as our move." : pick === "vendor" ? "Waiting on the vendor." : "Marked informational."); after(); }, err => toast(err.message));
+    };
+  }
   if ($("inc-note")) $("inc-note").onsubmit = e => {
     e.preventDefault();
     const text = $("inc-note-text").value.trim(); if (!text) return;
@@ -1877,7 +1939,9 @@ function incidentMarkdown(i) {
     ...(i.startedAt ? [`- **Started (per source):** ${iso(i.startedAt)}`] : []),
     `- **Detected:** ${iso(i.openedAt)}`,
     i.closedAt ? `- **Closed:** ${iso(i.closedAt)} (${fmtDur(i.closedAt - (i.startedAt || i.openedAt))})` : `- **Open for:** ${fmtDur(Date.now() - (i.startedAt || i.openedAt))}`,
-    ...(i.detail ? [`- **Impact:** ${i.detail}`] : []), ...(i.url ? [`- **Source:** ${i.url}`] : []), ...(i.tracked ? [`- **Tracked by:** ${i.tracked.by}`] : []),
+    ...(i.detail ? [`- **Impact:** ${i.detail}`] : []),
+    ...(i.action && (!i.closedAt || i.actionBy) ? [`- **Action:** ${ACT_LABEL[i.action || "none"]}${i.owner ? ` · owner: ${i.owner}` : ""}${i.nextStep ? ` · next: ${i.nextStep}` : ""}`] : []),
+    ...(i.url ? [`- **Source:** ${i.url}`] : []), ...(i.tracked ? [`- **Tracked by:** ${i.tracked.by}`] : []),
     "", "## Timeline", "",
     ...i.updates.map(u => `- ${iso(u.t)} · ${(KIND[u.kind] || u.kind).toLowerCase().replace(/^./, c => c.toUpperCase())}${u.by ? ` (${u.by})` : ""}: ${u.text.replace(/\n+/g, " ")}`), "",
   ].join("\n");
@@ -1889,8 +1953,8 @@ function renderLog() {
   const main = document.getElementById("main");
   if (!document.getElementById("log-q")) {
     main.innerHTML = `<div class="log-tools">
-      <div class="seg" role="group" aria-label="Which incidents">${["open", "reported", "tracked", "ignored", "archived", "all"].map(k =>
-        `<button data-logf="${k}" aria-pressed="${logFilter.status === k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="Which incidents">${["open", "ours", "reported", "tracked", "ignored", "archived", "all"].map(k =>
+        `<button data-logf="${k}" aria-pressed="${logFilter.status === k}"${k === "ours" ? ` title="Open incidents that are our move"` : ""}>${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>
       <input id="log-q" type="search" placeholder="Search by reference, service or text, e.g. SP1489449" aria-label="Search incidents" value="${esc(logFilter.q)}">
     </div><div class="inc-list" id="inc-list"></div>`;
     main.querySelectorAll("[data-logf]").forEach(b => b.onclick = () => {
@@ -1905,8 +1969,9 @@ function renderLog() {
 async function fillLog() {
   const box = document.getElementById("inc-list"); if (!box) return;
   let list;
-  try { list = await incStore().list({ status: logFilter.status, q: logFilter.q, limit: 300 }); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
-  const words = { open: "No open incidents.", reported: "Nothing reported by the team. Use Report issue on a card for problems no source shows.", ignored: "Nothing ignored. Incidents on parts marked not used show up here.", tracked: "Nothing tracked. Open an incident and choose Track to follow it and keep its record.", archived: "Nothing archived yet. Tracked incidents land here when they close.", all: "No incidents recorded yet." };
+  const f = logFilter.status === "ours" ? { status: "open", action: "ours" } : { status: logFilter.status };
+  try { list = await incStore().list({ ...f, q: logFilter.q, limit: 300 }); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  const words = { open: "No open incidents.", ours: "Nothing is our move right now. Open an incident and set Whose move to Ours to put it here.", reported: "Nothing reported by the team. Use Report issue on a card for problems no source shows.", ignored: "Nothing ignored. Incidents on parts marked not used show up here.", tracked: "Nothing tracked. Open an incident and choose Track to follow it and keep its record.", archived: "Nothing archived yet. Tracked incidents land here when they close.", all: "No incidents recorded yet." };
   box.innerHTML = list.length ? list.map(incItemHTML).join("") : `<p class="empty">${logFilter.q ? `Nothing matches "${esc(logFilter.q)}".` : words[logFilter.status]}</p>`;
   bindIncItems(box);
 }

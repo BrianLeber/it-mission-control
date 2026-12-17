@@ -1,5 +1,6 @@
 import { canSee, type Principal } from "../access/policy.ts";
 import type { Connector } from "../connectors/schema.ts";
+import { ACTION_LABEL, ACTIONS, type Action } from "../model.ts";
 import type { Engine, IssueRow } from "./engine.ts";
 
 // Incident records for people: list, detail, export. Visibility follows the check's
@@ -12,10 +13,13 @@ export interface IncidentView {
   state: string; worst: string; url: string | null; openedAt: number; startedAt: number | null; closedAt: number | null; closeReason: string | null;
   tracked: { by: string; at: number } | null; archived: { by: string; at: number } | null;
   components: string[]; manual: boolean; ignored: boolean;
+  /** Whose move it is, who owns it, and what happens next. `actionBy` is null while it's the automatic default. */
+  action: Action; owner: string | null; nextStep: string | null; actionBy: { by: string; at: number } | null;
 }
 export interface IncidentUpdate { t: number; kind: string; state: string | null; text: string; by: string | null }
 
-const toView = (r: IssueRow, c: Connector): IncidentView => ({
+// Owner and next step are internal working notes: never shown to anonymous (public board) viewers.
+const toView = (r: IssueRow, c: Connector, p: Principal): IncidentView => ({
   id: r.id, checkId: r.check_id, checkName: c.name, ref: r.ref ?? null,
   title: r.key === "_signal" ? r.summary : r.summary, detail: r.detail ?? null,
   state: r.closed_at ? (r.close_reason === "false_alarm" ? "false" : "ok") : r.state, worst: r.worst, url: r.url,
@@ -23,9 +27,12 @@ const toView = (r: IssueRow, c: Connector): IncidentView => ({
   tracked: r.tracked_at ? { by: r.tracked_by!, at: r.tracked_at } : null,
   archived: r.archived_at ? { by: r.archived_by!, at: r.archived_at } : null,
   components: JSON.parse(r.components ?? "[]"), manual: !!r.manual, ignored: !!r.ignored,
+  action: r.action ?? "none",
+  owner: p.kind === "anonymous" ? null : r.owner ?? null, nextStep: p.kind === "anonymous" ? null : r.next_step ?? null,
+  actionBy: r.action_by && r.action_at ? { by: r.action_by, at: r.action_at } : null,
 });
 
-export function listIncidents(engine: Engine, p: Principal, f: { status?: IncidentStatus; check?: string; q?: string; limit?: number } = {}): IncidentView[] {
+export function listIncidents(engine: Engine, p: Principal, f: { status?: IncidentStatus; check?: string; q?: string; limit?: number; action?: Action } = {}): IncidentView[] {
   const where: string[] = [], args: (string | number)[] = [];
   const status = f.status ?? "all";
   // "Open" means open and counted; ignored ones have their own filter so they don't add noise.
@@ -36,14 +43,15 @@ export function listIncidents(engine: Engine, p: Principal, f: { status?: Incide
   if (status === "tracked") where.push("i.tracked_at IS NOT NULL");
   if (status === "archived") where.push("i.archived_at IS NOT NULL");
   if (f.check) { where.push("i.check_id = ?"); args.push(f.check); }
+  if (f.action && ACTIONS.includes(f.action)) { where.push("i.action = ?"); args.push(f.action); }
   const rows = engine.db.prepare(`SELECT i.*, c.def FROM issues i JOIN checks c ON c.id = i.check_id
-    ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY (i.closed_at IS NULL) DESC, i.opened_at DESC LIMIT 1000`).all(...args) as unknown as (IssueRow & { def: string })[];
+    ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY (i.closed_at IS NULL) DESC, CASE WHEN i.closed_at IS NULL THEN CASE i.action WHEN 'ours' THEN 0 WHEN 'vendor' THEN 1 ELSE 2 END ELSE 0 END, i.opened_at DESC LIMIT 1000`).all(...args) as unknown as (IssueRow & { def: string })[];
   const q = f.q?.trim().toLowerCase();
   const out: IncidentView[] = [];
   for (const r of rows) {
     const c = JSON.parse(r.def) as Connector;
     if (!canSee(p, c)) continue;
-    const v = toView(r, c);
+    const v = toView(r, c, p);
     if (q && ![v.ref, v.title, v.detail, v.checkName, ...v.components].some(x => x?.toLowerCase().includes(q))) continue;
     out.push(v);
     if (out.length >= (f.limit ?? 200)) break;
@@ -55,8 +63,10 @@ export function getIncident(engine: Engine, p: Principal, id: number): (Incident
   const r = engine.issue(id); if (!r) return null;
   const c = engine.connector(r.check_id);
   if (!c || !canSee(p, c)) return null;
-  const updates = engine.db.prepare("SELECT t, kind, state, text, by FROM issue_updates WHERE issue_id = ? ORDER BY t, id").all(id) as unknown as IncidentUpdate[];
-  return { ...toView(r, c), updates };
+  let updates = engine.db.prepare("SELECT t, kind, state, text, by FROM issue_updates WHERE issue_id = ? ORDER BY t, id").all(id) as unknown as IncidentUpdate[];
+  // Public board viewers see what the source said, not our team's notes or who did what.
+  if (p.kind === "anonymous") updates = updates.filter(u => u.kind !== "note" && (u.kind !== "action" || u.by === "Mission Control"));
+  return { ...toView(r, c, p), updates };
 }
 
 const iso = (t: number) => new Date(t).toISOString().replace("T", " ").slice(0, 16) + " UTC";
@@ -79,6 +89,7 @@ export function incidentMarkdown(i: IncidentView & { updates: IncidentUpdate[] }
     `- **Detected:** ${iso(i.openedAt)}`,
     i.closedAt ? `- **Closed:** ${iso(i.closedAt)} (${dur(i.closedAt - (i.startedAt ?? i.openedAt))})` : `- **Open for:** ${dur(now - (i.startedAt ?? i.openedAt))}`,
     ...(i.detail ? [`- **Impact:** ${i.detail}`] : []),
+    ...(!i.closedAt || i.actionBy ? [`- **Action:** ${ACTION_LABEL[i.action]}${i.owner ? ` · owner: ${i.owner}` : ""}${i.nextStep ? ` · next: ${i.nextStep}` : ""}`] : []),
     ...(i.url ? [`- **Source:** ${i.url}`] : []),
     ...(i.tracked ? [`- **Tracked by:** ${i.tracked.by}`] : []),
     "",

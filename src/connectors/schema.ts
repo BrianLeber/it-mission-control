@@ -60,6 +60,11 @@ export const ConnectorSchema = z.object({
     relevance: z.enum(["normal", "ignore"]).default("normal"),
     note: z.string().max(200).optional(),
   })).default([]),
+  /**
+   * Whose move a new incident is. Default: "vendor" for vendor status feeds, "ours" for
+   * checks of our own systems. Planned maintenance is always "none".
+   */
+  action: z.enum(["ours", "vendor", "none"]).optional(),
   notes: z.string().max(2000).optional(),
 });
 

@@ -30,6 +30,15 @@ export interface Issue {
   components?: string[];
 }
 
+/**
+ * Whose move it is. ours: we need to do something. vendor: wait on them and keep people
+ * informed. none: informational (planned maintenance, or nothing to do).
+ */
+export type Action = "ours" | "vendor" | "none";
+export const ACTIONS: readonly Action[] = ["ours", "vendor", "none"];
+export const ACTION_RANK: Record<Action, number> = { ours: 3, vendor: 2, none: 1 };
+export const ACTION_LABEL: Record<Action, string> = { ours: "Ours", vendor: "Vendor's", none: "None" };
+
 /** normal: counts. ignore: "not used by us", recorded for the record but never lights anything. */
 export type Relevance = "normal" | "ignore";
 

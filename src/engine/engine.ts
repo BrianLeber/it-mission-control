@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
 import { tx, type DB } from "../db/index.ts";
 import { TAG_RE, normTag, type Connector } from "../connectors/schema.ts";
-import { STATE_RANK, worst, type Issue, type IssueState, type Observation, type Parked, type Relevance, type Snooze, type State } from "../model.ts";
+import { ACTIONS, ACTION_LABEL, STATE_RANK, worst, type Action, type Issue, type IssueState, type Observation, type Parked, type Relevance, type Snooze, type State } from "../model.ts";
 import { parseDuration } from "../util/duration.ts";
 
 // Turns observations into incidents and a derived state per check.
@@ -17,6 +17,18 @@ export interface IssueRow {
   ref?: string | null; detail?: string | null; started_at?: number | null; tracked_by?: string | null; tracked_at?: number | null;
   archived_by?: string | null; archived_at?: number | null;
   components?: string; manual?: number; ignored?: number;
+  action?: Action; owner?: string | null; next_step?: string | null; action_by?: string | null; action_at?: number | null;
+}
+
+/** Drivers that read a vendor's own status feed: their incidents are the vendor's to fix. */
+const VENDOR_FEEDS = new Set(["statuspage", "slack-status", "google-incidents", "rss", "ms-graph-service-health", "bluesky"]);
+
+/** Whose move a new or changed incident is, before any person decides. */
+export function defaultAction(c: Connector | undefined, i: { key: string; state: IssueState }, manual: boolean): Action {
+  if (i.state === "maint") return "none";
+  if (manual || i.key === SIGNAL_KEY) return "ours"; // a person confirmed it, or our monitoring can't see the source
+  if (c?.action) return c.action;
+  return c && VENDOR_FEEDS.has(c.driver) ? "vendor" : "ours";
 }
 export interface StateRow {
   check_id: string; state: State; since: number; summary: string; last_ok_at: number | null; last_error: string | null;
@@ -358,10 +370,11 @@ export class Engine extends EventEmitter {
     const comps = i.components ?? [];
     const ignored = !manual && this.isIgnored(checkId, comps) ? 1 : 0;
     if (!cur) {
-      const r = this.db.prepare(`INSERT INTO issues (check_id, key, state, worst, summary, url, opened_at, last_seen_at, ref, detail, started_at, components, ignored, manual) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(checkId, i.key, i.state, i.state, i.summary, i.url ?? null, now, now, i.ref ?? null, i.detail ?? null, i.startedAt && i.startedAt < now ? i.startedAt : null, JSON.stringify(comps), ignored, manual ? 1 : 0);
+      const action = defaultAction(this.connector(checkId), i, manual);
+      const r = this.db.prepare(`INSERT INTO issues (check_id, key, state, worst, summary, url, opened_at, last_seen_at, ref, detail, started_at, components, ignored, manual, action) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(checkId, i.key, i.state, i.state, i.summary, i.url ?? null, now, now, i.ref ?? null, i.detail ?? null, i.startedAt && i.startedAt < now ? i.startedAt : null, JSON.stringify(comps), ignored, manual ? 1 : 0, action);
       const id = Number(r.lastInsertRowid);
-      open.push({ id, check_id: checkId, key: i.key, state: i.state, worst: i.state, summary: i.summary, url: i.url ?? null, opened_at: now, last_seen_at: now, missing_count: 0, closed_at: null, close_reason: null, ref: i.ref ?? null, components: JSON.stringify(comps), ignored, manual: manual ? 1 : 0 });
+      open.push({ id, check_id: checkId, key: i.key, state: i.state, worst: i.state, summary: i.summary, url: i.url ?? null, opened_at: now, last_seen_at: now, missing_count: 0, closed_at: null, close_reason: null, ref: i.ref ?? null, components: JSON.stringify(comps), ignored, manual: manual ? 1 : 0, action, action_by: null });
       this.update(id, now, "opened", i.state, `${LABEL[i.state]}: ${i.summary}${i.detail ? ` (${i.detail})` : ""}`, origin);
       if (ignored) this.update(id, now, "action", null, `Ignored: ${comps.join(", ")} ${comps.length > 1 ? "are" : "is"} marked not used`, "Mission Control");
       this.sourceUpdates(id, i, origin);
@@ -372,6 +385,15 @@ export class Engine extends EventEmitter {
     this.db.prepare("UPDATE issues SET state = ?, worst = ?, summary = ?, url = ?, last_seen_at = ?, missing_count = 0, ref = COALESCE(?, ref), detail = COALESCE(?, detail) WHERE id = ?")
       .run(i.state, w, i.summary, i.url ?? cur.url, now, i.ref ?? null, i.detail ?? null, cur.id);
     if (cur.state !== i.state) this.update(cur.id, now, "state", i.state, `${LABEL[cur.state]} → ${LABEL[i.state]}`, origin);
+    // Maintenance that turns into an outage becomes someone's move; a person's choice always stands.
+    if (cur.state !== i.state && !cur.action_by) {
+      const action = defaultAction(this.connector(checkId), i, !!cur.manual);
+      if (action !== (cur.action ?? "none")) {
+        this.db.prepare("UPDATE issues SET action = ? WHERE id = ?").run(action, cur.id);
+        this.update(cur.id, now, "action", null, `Action: ${ACTION_LABEL[action]}`, "Mission Control");
+        cur.action = action;
+      }
+    }
     if (cur.summary !== i.summary && !i.updates?.length) this.update(cur.id, now, "source", i.state, i.summary, origin);
     this.sourceUpdates(cur.id, i, origin);
     if (comps.length && !cur.manual && JSON.stringify(comps) !== cur.components) {
@@ -431,6 +453,29 @@ export class Engine extends EventEmitter {
       this.db.prepare("UPDATE issues SET archived_by = ?, archived_at = ? WHERE id = ?").run(on ? by : null, on ? now : null, id);
       this.update(id, now, "action", null, on ? "Archived: kept permanently" : "Removed from the archive", by);
     });
+  }
+  /**
+   * Who has the next move. Any field left undefined keeps its value; pass "" (or null) to
+   * clear owner or next step. Once set by a person, automation never changes the action.
+   */
+  setAction(id: number, input: { action?: string; owner?: string | null; nextStep?: string | null }, by: string, now = Date.now()) {
+    const i = this.issue(id); if (!i) throw new UserError("No such incident");
+    if (i.closed_at) throw new UserError("This incident is closed. Add a note to record any follow-up.");
+    const action = (input.action ?? i.action ?? "none") as Action;
+    if (!ACTIONS.includes(action)) throw new UserError('Action must be "ours", "vendor" or "none"');
+    const clean = (v: string | null | undefined, cur: string | null | undefined, max: number) =>
+      v === undefined ? cur ?? null : (v ?? "").trim().replace(/\s+/g, " ").slice(0, max) || null;
+    const owner = clean(input.owner, i.owner, 60), next = clean(input.nextStep, i.next_step, 200);
+    const changes: string[] = [];
+    if (action !== i.action) changes.push(`Action: ${ACTION_LABEL[action]}`);
+    if (owner !== (i.owner ?? null)) changes.push(owner ? `Owner: ${owner}` : "Owner cleared");
+    if (next !== (i.next_step ?? null)) changes.push(next ? `Next step: ${next}` : "Next step cleared");
+    if (!changes.length) return;
+    tx(this.db, () => {
+      this.db.prepare("UPDATE issues SET action = ?, owner = ?, next_step = ?, action_by = ?, action_at = ? WHERE id = ?").run(action, owner, next, by, now, id);
+      this.update(id, now, "action", null, changes.join(" · "), by);
+    });
+    this.emit("event", { type: "updated", checkId: i.check_id } satisfies EngineEvent);
   }
   addNote(id: number, text: string, by: string, now = Date.now()) {
     const i = this.issue(id); if (!i) throw new UserError("No such incident");

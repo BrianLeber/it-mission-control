@@ -5,7 +5,7 @@ import { dirname } from "node:path";
 export type DB = DatabaseSync;
 
 // Append-only list. Each entry runs once, in order, inside a transaction.
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
@@ -223,6 +223,22 @@ const MIGRATIONS: string[] = [
   );
   ALTER TABLE board_views ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE board_views ADD COLUMN layout TEXT NOT NULL DEFAULT 'services';
+  `,
+  // Whose move is it: ours, the vendor's, or nobody's. Set automatically when an incident
+  // opens; once a person sets it (action_by), automation leaves it alone.
+  `
+  ALTER TABLE issues ADD COLUMN action TEXT NOT NULL DEFAULT 'none';
+  ALTER TABLE issues ADD COLUMN owner TEXT;
+  ALTER TABLE issues ADD COLUMN next_step TEXT;
+  ALTER TABLE issues ADD COLUMN action_by TEXT;
+  ALTER TABLE issues ADD COLUMN action_at INTEGER;
+  UPDATE issues SET action = CASE
+    WHEN state = 'maint' THEN 'none'
+    WHEN manual = 1 OR key = '_signal' THEN 'ours'
+    WHEN (SELECT json_extract(def, '$.driver') FROM checks WHERE checks.id = issues.check_id)
+      IN ('statuspage', 'slack-status', 'google-incidents', 'rss', 'ms-graph-service-health', 'bluesky') THEN 'vendor'
+    ELSE 'ours' END
+    WHERE closed_at IS NULL;
   `,
 ];
 
