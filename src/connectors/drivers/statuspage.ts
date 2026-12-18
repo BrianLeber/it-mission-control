@@ -12,12 +12,21 @@ const Options = z.object({
   impact_map: z.object({ none: Impact, minor: Impact, major: Impact, critical: Impact, maintenance: Impact })
     .partial().default({}),
   include_maintenance: z.boolean().default(true),
+  /** Only components in these groups (by group name, e.g. "Cloudflare Sites and Services"). */
+  groups: z.array(z.string()).default([]).describe("Only components in these groups (empty = all)"),
+  /** Never count components in these groups, e.g. a vendor's per-city data centers. */
+  ignore_groups: z.array(z.string()).default([]).describe("Ignore components in these groups"),
+  /**
+   * Noise control: when more than this many components in one group are unhappy with no
+   * incident posted, they become one issue for the group ("Europe: 12 of 85 degraded").
+   */
+  rollup_over: z.number().int().min(1).max(1000).default(3),
 });
 
 interface Ref { id: string; name: string }
 interface Summary {
   status?: { indicator?: string; description?: string };
-  components?: { id: string; name: string; status: string; group?: boolean }[];
+  components?: { id: string; name: string; status: string; group?: boolean; group_id?: string | null }[];
   incidents?: { id: string; name: string; status: string; impact: string; shortlink?: string; created_at?: string; components?: Ref[];
     incident_updates?: { status?: string; body?: string; created_at?: string }[] }[];
   scheduled_maintenances?: { id: string; name: string; status: string; shortlink?: string; scheduled_for?: string; components?: Ref[] }[];
@@ -34,9 +43,19 @@ const PRETTY: Record<string, string> = {
 const CLOSED = new Set(["resolved", "postmortem", "completed"]);
 const cap = (s?: string) => s ? s[0].toUpperCase() + s.slice(1) : "Update";
 
+const eq = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const RANK: Record<string, number> = { maint: 1, warn: 2, crit: 3 };
+
 export function parseStatuspage(s: Summary, o: z.output<typeof Options>): Observation {
-  const want = (name: string) => o.components.length === 0 || o.components.some(c => c.toLowerCase() === name.toLowerCase());
-  const touches = (refs?: Ref[]) => o.components.length === 0 || !refs?.length || refs.some(r => want(r.name));
+  // Which group each component sits in, by id and by name (incidents list components by name).
+  const groupName = new Map<string, string>();
+  for (const c of s.components ?? []) if (c.group) groupName.set(c.id, c.name);
+  const groupOf = new Map<string, string | null>();
+  for (const c of s.components ?? []) if (!c.group) { const g = c.group_id ? groupName.get(c.group_id) ?? null : null; groupOf.set(c.id, g); groupOf.set(c.name.toLowerCase(), g); }
+  const groupOk = (g: string | null | undefined) => (o.groups.length === 0 || (!!g && o.groups.some(x => eq(x, g)))) && !(g && o.ignore_groups.some(x => eq(x, g)));
+  const want = (name: string) => (o.components.length === 0 || o.components.some(c => eq(c, name))) && groupOk(groupOf.get(name.toLowerCase()));
+  const filtered = o.components.length > 0 || o.groups.length > 0 || o.ignore_groups.length > 0;
+  const touches = (refs?: Ref[]) => !filtered || !refs?.length || refs.some(r => want(r.name));
   const map: Record<string, IssueState | "ignore"> = { ...IMPACT };
   for (const [k, v] of Object.entries(o.impact_map)) if (v) map[k] = v;
   const issues: Issue[] = [];
@@ -62,10 +81,29 @@ export function parseStatuspage(s: Summary, o: z.output<typeof Options>): Observ
       if (st !== "ignore") issues.push({ key: `mnt:${m.id}`, state: st, summary: `Maintenance: ${m.name}`, url: m.shortlink, components: m.components?.length ? m.components.map(c => c.name) : undefined });
     }
   }
-  // Components that are unhappy without a posted incident still count.
+  // Components that are unhappy without a posted incident still count, but a crowd of them
+  // in one group (a vendor's data centers re-routing) is one issue for the group, not dozens.
+  const loose = new Map<string, NonNullable<Summary["components"]>>();
+  const size = new Map<string, number>();
   for (const c of s.components ?? []) {
-    if (c.group || !COMPONENT[c.status] || covered.has(c.id) || !want(c.name)) continue;
-    issues.push({ key: `cmp:${c.id}`, state: COMPONENT[c.status], summary: `${c.name}: ${PRETTY[c.status]}`, components: [c.name] });
+    if (c.group) continue;
+    const g = c.group_id ?? "";
+    size.set(g, (size.get(g) ?? 0) + 1);
+    if (!COMPONENT[c.status] || covered.has(c.id) || !want(c.name)) continue;
+    loose.set(g, [...(loose.get(g) ?? []), c]);
+  }
+  for (const [gid, list] of loose) {
+    const g = groupName.get(gid);
+    if (g && list.length > o.rollup_over) {
+      const top = list.reduce((w, c) => RANK[COMPONENT[c.status]] > RANK[COMPONENT[w.status]] ? c : w);
+      const st = COMPONENT[top.status];
+      const shown = list.slice(0, 5).map(c => c.name).join("; ");
+      // The count lives in the detail so a drifting number doesn't log a change every poll.
+      issues.push({ key: `grp:${gid}`, state: st, summary: `${g}: several components ${st === "maint" ? "under maintenance" : "not operational"}`,
+        detail: `${list.length} of ${size.get(gid)}: ${shown}${list.length > 5 ? `; and ${list.length - 5} more` : ""}`, components: [g] });
+      continue;
+    }
+    for (const c of list) issues.push({ key: `cmp:${c.id}`, state: COMPONENT[c.status], summary: `${c.name}: ${PRETTY[c.status]}`, components: [c.name] });
   }
   return { issues, okSummary: s.status?.description || "All systems operational" };
 }

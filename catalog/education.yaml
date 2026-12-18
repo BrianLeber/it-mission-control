@@ -6,6 +6,7 @@ entries:
 - id: canvas
   name: Canvas (Instructure)
   pattern: statuspage
+  verified: verified
   how: 'Canvas (Instructure)''s public status page: incidents, maintenance and components.'
   link: https://status.instructure.com/
   icon:

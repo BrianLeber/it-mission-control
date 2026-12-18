@@ -129,13 +129,18 @@ async function main() {
           ok: r.ok, ms: r.ok ? r.ms : null, state: r.ok ? worst(issues.map(i => i.state)) : "stale",
           summary: r.ok ? (issues[0] ? `${issues[0].ref ? issues[0].ref + ": " : ""}${issues[0].summary}` : r.observation.okSummary ?? "Operational") : r.error,
           issues: issues.length, components: r.ok ? [...new Set(issues.flatMap(i => i.components ?? []))].length : 0,
+          detail: issues.slice(0, 12).map(i => ({ key: i.key, state: i.state, summary: i.summary, detail: i.detail?.slice(0, 160), components: i.components ?? [] })),
         };
       }));
       rows.sort((a, b) => Number(a.ok) - Number(b.ok) || a.source.localeCompare(b.source) || a.name.localeCompare(b.name));
       const read = rows.filter(r => r.ok).length;
       const md = [`# Live source check`, "", `${new Date().toISOString()} · ${read} of ${rows.length} sources read`, "",
         "| | Source | From | Driver | State | Issues | ms | What it said |", "|---|---|---|---|---|---|---|---|",
-        ...rows.map(r => `| ${r.ok ? "✅" : "❌"} | **${r.name}** (\`${r.id}\`) | ${r.source} | ${r.driver} | ${r.state} | ${r.issues} | ${r.ms ?? ""} | ${r.summary.replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 140)} |`), ""].join("\n");
+        ...rows.map(r => `| ${r.ok ? "✅" : "❌"} | **${r.name}** (\`${r.id}\`) | ${r.source} | ${r.driver} | ${r.state} | ${r.issues} | ${r.ms ?? ""} | ${r.summary.replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 140)} |`), "",
+        // What each source is reporting right now, so noisy ones can be tuned.
+        "## Open issues by source", "",
+        ...[...new Map(rows.filter(r => r.issues).map(r => [r.id, r])).values()].flatMap(r => [`### ${r.name} (${r.issues})`, "",
+          ...r.detail.map(d => `- \`${d.key}\` ${d.state}: ${d.summary}${d.components.length ? ` [${d.components.join(", ")}]` : ""}${d.detail ? ` — ${d.detail}` : ""}`.replace(/\s+/g, " ")), ""])].join("\n");
       if (flag("json")) writeFileSync(flag("json")!, JSON.stringify({ checked_at: Date.now(), rows }, null, 2));
       if (flag("md")) writeFileSync(flag("md")!, md);
       console.log(md);

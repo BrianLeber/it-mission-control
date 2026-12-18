@@ -6,6 +6,7 @@ entries:
 - id: github
   name: GitHub
   pattern: statuspage
+  verified: verified
   how: 'GitHub''s public status page: incidents, maintenance and components.'
   link: https://www.githubstatus.com/
   icon:
@@ -21,6 +22,7 @@ entries:
 - id: aws
   name: AWS
   pattern: rss
+  verified: verified
   how: 'AWS Health Dashboard RSS: recent posts that don''t read as resolved.'
   link: https://health.aws.amazon.com/health/status
   icon:
@@ -36,6 +38,7 @@ entries:
 - id: azure
   name: Microsoft Azure
   pattern: rss
+  verified: verified
   how: 'Azure status RSS: active incidents across regions.'
   link: https://azure.status.microsoft/en-us/status
   icon:
@@ -51,6 +54,7 @@ entries:
 - id: google-cloud
   name: Google Cloud
   pattern: vendor-api
+  verified: verified
   how: Google Cloud incident feed, per product.
   link: https://status.cloud.google.com/
   icon:
@@ -67,6 +71,7 @@ entries:
 - id: digitalocean
   name: DigitalOcean
   pattern: statuspage
+  verified: verified
   how: 'DigitalOcean''s public status page: incidents, maintenance and components.'
   link: https://status.digitalocean.com/
   icon:
@@ -95,6 +100,7 @@ entries:
 - id: netlify
   name: Netlify
   pattern: statuspage
+  verified: verified
   how: 'Netlify''s public status page: incidents, maintenance and components.'
   link: https://www.netlifystatus.com/
   icon:
@@ -109,6 +115,7 @@ entries:
 - id: vercel
   name: Vercel
   pattern: statuspage
+  verified: verified
   how: 'Vercel''s public status page: incidents, maintenance and components.'
   link: https://www.vercel-status.com/
   icon:
@@ -123,6 +130,7 @@ entries:
 - id: npm
   name: npm
   pattern: statuspage
+  verified: verified
   how: 'npm''s public status page: incidents, maintenance and components.'
   link: https://status.npmjs.org/
   icon:
@@ -137,6 +145,7 @@ entries:
 - id: claude
   name: Claude
   pattern: statuspage
+  verified: verified
   how: 'Claude''s public status page: incidents, maintenance and components.'
   link: https://status.claude.com/
   icon:
@@ -151,6 +160,7 @@ entries:
 - id: discord
   name: Discord
   pattern: statuspage
+  verified: verified
   how: 'Discord''s public status page: incidents, maintenance and components.'
   link: https://discordstatus.com/
   icon:

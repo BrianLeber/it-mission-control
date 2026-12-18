@@ -6,6 +6,7 @@ entries:
 - id: dns-cloudflare
   name: Cloudflare DNS (1.1.1.1)
   pattern: dns
+  verified: verified
   how: Resolves a name through 1.1.1.1 from this server.
   icon:
     mono: '1.1'
@@ -25,6 +26,7 @@ entries:
 - id: dns-google
   name: Google Public DNS (8.8.8.8)
   pattern: dns
+  verified: verified
   how: Resolves a name through 8.8.8.8 from this server.
   icon:
     mono: '8.8'
@@ -44,6 +46,7 @@ entries:
 - id: dns-quad9
   name: Quad9 DNS (9.9.9.9)
   pattern: dns
+  verified: verified
   how: Resolves a name through 9.9.9.9 from this server.
   icon:
     mono: Q9
@@ -63,6 +66,7 @@ entries:
 - id: internet-reachability
   name: Internet reachability
   pattern: tcp
+  verified: verified
   how: Opens a connection to a well-known anchor (default 1.1.1.1:443). If this fails while internal checks pass,
     the internet link is the problem.
   icon:

@@ -29,7 +29,7 @@
     "mono": "GH",
     "color": "#24292f"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": true,
    "params": []
@@ -47,7 +47,7 @@
     "mono": "AWS",
     "color": "#232f3e"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "rss",
    "platform": false,
    "params": []
@@ -65,7 +65,7 @@
     "mono": "Az",
     "color": "#0078d4"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "rss",
    "platform": false,
    "params": []
@@ -83,7 +83,7 @@
     "mono": "GC",
     "color": "#1967d2"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "google-incidents",
    "platform": true,
    "params": []
@@ -101,7 +101,7 @@
     "mono": "DO",
     "color": "#0069ff"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -137,7 +137,7 @@
     "mono": "Nf",
     "color": "#00a2a6"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -155,7 +155,7 @@
     "mono": "V",
     "color": "#111111"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -173,7 +173,7 @@
     "mono": "npm",
     "color": "#cb3837"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -191,7 +191,7 @@
     "mono": "Cl",
     "color": "#b4542f"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -209,7 +209,7 @@
     "mono": "Dc",
     "color": "#5865f2"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -265,7 +265,7 @@
     "mono": "G",
     "color": "#1a73e8"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "google-incidents",
    "platform": true,
    "params": []
@@ -283,7 +283,7 @@
     "mono": "Sl",
     "color": "#611f69"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "slack-status",
    "platform": false,
    "params": []
@@ -301,7 +301,7 @@
     "mono": "Zm",
     "color": "#0b5cff"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": true,
    "params": []
@@ -319,7 +319,7 @@
     "mono": "Db",
     "color": "#0061fe"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -337,7 +337,7 @@
     "mono": "Bx",
     "color": "#0061d5"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -355,7 +355,7 @@
     "mono": "Ji",
     "color": "#0052cc"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -373,7 +373,7 @@
     "mono": "Cf",
     "color": "#1868db"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -391,7 +391,7 @@
     "mono": "Mi",
     "color": "#c9a400"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -409,7 +409,7 @@
     "mono": "Ss",
     "color": "#0b347d"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -427,7 +427,7 @@
     "mono": "Fg",
     "color": "#a259ff"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -445,7 +445,7 @@
     "mono": "N",
     "color": "#2f2f2f"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -499,7 +499,7 @@
     "mono": "Tw",
     "color": "#c4122f"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -517,7 +517,7 @@
     "mono": "SG",
     "color": "#1a82e2"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -553,7 +553,7 @@
     "mono": "HS",
     "color": "#ff7a59"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -571,7 +571,7 @@
     "mono": "Dp",
     "color": "#6c3dff"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -589,7 +589,7 @@
     "mono": "J",
     "color": "#3f4a59"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -633,7 +633,7 @@
     "mono": "K",
     "color": "#1f2a2e"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -668,7 +668,7 @@
     "mono": "Cv",
     "color": "#e72429"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": true,
    "params": []
@@ -704,7 +704,7 @@
     "mono": "1P",
     "color": "#0a5cd7"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -740,7 +740,7 @@
     "mono": "Duo",
     "color": "#6bbf4e"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []
@@ -758,7 +758,7 @@
     "mono": "CF",
     "color": "#c35a00"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": true,
    "params": []
@@ -801,7 +801,7 @@
     "mono": "1.1",
     "color": "#c35a00"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "dns",
    "platform": false,
    "params": [
@@ -826,7 +826,7 @@
     "mono": "8.8",
     "color": "#1a73e8"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "dns",
    "platform": false,
    "params": [
@@ -851,7 +851,7 @@
     "mono": "Q9",
     "color": "#d9254c"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "dns",
    "platform": false,
    "params": [
@@ -876,7 +876,7 @@
     "mono": "NET",
     "color": "#2f4f6f"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "tcp",
    "platform": false,
    "params": [

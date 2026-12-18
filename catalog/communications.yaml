@@ -6,6 +6,7 @@ entries:
 - id: twilio
   name: Twilio
   pattern: statuspage
+  verified: verified
   how: 'Twilio''s public status page: incidents, maintenance and components.'
   link: https://status.twilio.com/
   icon:
@@ -20,6 +21,7 @@ entries:
 - id: sendgrid
   name: SendGrid
   pattern: statuspage
+  verified: verified
   how: 'SendGrid''s public status page: incidents, maintenance and components.'
   link: https://status.sendgrid.com/
   icon:
@@ -48,6 +50,7 @@ entries:
 - id: hubspot
   name: HubSpot
   pattern: statuspage
+  verified: verified
   how: 'HubSpot''s public status page: incidents, maintenance and components.'
   link: https://status.hubspot.com/
   icon:
@@ -62,6 +65,7 @@ entries:
 - id: dialpad
   name: Dialpad
   pattern: statuspage
+  verified: verified
   how: 'Dialpad''s public status page: incidents, maintenance and components.'
   link: https://status.dialpad.com/
   icon:

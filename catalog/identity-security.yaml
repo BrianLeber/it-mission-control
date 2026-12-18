@@ -6,6 +6,7 @@ entries:
 - id: 1password
   name: 1Password
   pattern: statuspage
+  verified: verified
   how: '1Password''s public status page: incidents, maintenance and components.'
   link: https://status.1password.com/
   icon:
@@ -34,6 +35,7 @@ entries:
 - id: duo
   name: Duo Security
   pattern: statuspage
+  verified: verified
   how: 'Duo Security''s public status page: incidents, maintenance and components.'
   link: https://status.duo.com/
   icon:
@@ -49,6 +51,7 @@ entries:
 - id: cloudflare
   name: Cloudflare
   pattern: statuspage
+  verified: verified
   how: 'Cloudflare''s public status page: incidents, maintenance and components.'
   link: https://www.cloudflarestatus.com/
   icon:

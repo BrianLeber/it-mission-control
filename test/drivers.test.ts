@@ -117,3 +117,41 @@ test("ms graph: open incidents only, interruption is DOWN, advisories opt-in", (
   assert.equal(parseGraphIssues(list, msgraph.options.parse({ ...base, include_advisories: true })).issues.length, 3);
   assert.equal(parseGraphIssues(list, msgraph.options.parse({ ...base, services: ["Microsoft Teams"] })).issues.length, 1);
 });
+
+// Shaped like a CDN's page: a group per region of data centers that routinely re-route,
+// and a group of core products. Dozens of cities must not become dozens of incidents.
+const CDN = {
+  status: { description: "Minor Service Outage" },
+  components: [
+    { id: "g-eu", name: "Europe", status: "degraded_performance", group: true },
+    { id: "g-core", name: "Sites and Services", status: "operational", group: true },
+    ...["Frankfurt (FRA)", "Paris (CDG)", "Madrid (MAD)", "Oslo (OSL)", "Rome (FCO)", "Vienna (VIE)", "Dublin (DUB)"]
+      .map((n, i) => ({ id: `eu${i}`, name: n, status: i < 6 ? "degraded_performance" : "operational", group_id: "g-eu" })),
+    { id: "dns", name: "DNS", status: "partial_outage", group_id: "g-core" },
+    { id: "cdn", name: "CDN", status: "operational", group_id: "g-core" },
+    { id: "api", name: "API", status: "operational", group_id: null },
+  ],
+  incidents: [],
+};
+
+test("statuspage: a crowd of unhappy components in one group is one issue, counted in the detail", () => {
+  const o = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json" }));
+  assert.deepEqual(o.issues.map(i => [i.key, i.state, i.summary]), [
+    ["grp:g-eu", "warn", "Europe: several components not operational"],
+    ["cmp:dns", "warn", "DNS: partial outage"],
+  ]);
+  assert.match(o.issues[0].detail!, /^6 of 7: Frankfurt \(FRA\); Paris/);
+  const few = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", rollup_over: 10 }));
+  assert.equal(few.issues.length, 7, "under the threshold, each component stands alone");
+});
+
+test("statuspage: watch only some groups, or ignore some", () => {
+  const core = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", groups: ["sites and services"] }));
+  assert.deepEqual(core.issues.map(i => i.key), ["cmp:dns"]);
+  const noRegions = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", ignore_groups: ["Europe"] }));
+  assert.deepEqual(noRegions.issues.map(i => i.key), ["cmp:dns"]);
+  // An incident that only touches an ignored group doesn't count either.
+  const inc = { ...CDN, incidents: [{ id: "i1", name: "Frankfurt re-routed", status: "investigating", impact: "minor", components: [{ id: "eu0", name: "Frankfurt (FRA)" }] }] };
+  assert.ok(!parseStatuspage(inc, statuspage.options.parse({ url: "https://x.test/s.json", ignore_groups: ["Europe"] })).issues.some(i => i.key === "inc:i1"));
+  assert.ok(parseStatuspage(inc, statuspage.options.parse({ url: "https://x.test/s.json" })).issues.some(i => i.key === "inc:i1"));
+});

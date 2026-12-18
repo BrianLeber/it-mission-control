@@ -6,6 +6,7 @@ entries:
 - id: jamf-cloud
   name: Jamf Cloud
   pattern: statuspage
+  verified: verified
   how: 'Jamf Cloud''s public status page: incidents, maintenance and components.'
   link: https://status.jamf.com/
   icon:
@@ -49,6 +50,7 @@ entries:
 - id: kandji
   name: Kandji
   pattern: statuspage
+  verified: verified
   how: 'Kandji''s public status page: incidents, maintenance and components.'
   link: https://status.kandji.io/
   icon:

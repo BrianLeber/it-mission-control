@@ -46,6 +46,7 @@ entries:
 - id: google-workspace
   name: Google Workspace
   pattern: vendor-api
+  verified: verified
   how: Google's public Workspace incident feed, per product (Gmail, Drive, Meet…).
   docs: 'No credentials. The feed is global, not per tenant: two Workspace accounts in the same region share one
     card. Mark products you don''t use as not used on its platform page.'
@@ -73,6 +74,7 @@ entries:
 - id: slack
   name: Slack
   pattern: vendor-api
+  verified: verified
   how: 'Slack''s status API: active incidents, outages and notices.'
   link: https://slack-status.com/
   icon:
@@ -85,6 +87,7 @@ entries:
 - id: zoom
   name: Zoom
   pattern: statuspage
+  verified: verified
   how: 'Zoom''s public status page: incidents, maintenance and components.'
   link: https://status.zoom.us/
   icon:
@@ -100,6 +103,7 @@ entries:
 - id: dropbox
   name: Dropbox
   pattern: statuspage
+  verified: verified
   how: 'Dropbox''s public status page: incidents, maintenance and components.'
   link: https://status.dropbox.com/
   icon:
@@ -114,6 +118,7 @@ entries:
 - id: box
   name: Box
   pattern: statuspage
+  verified: verified
   how: 'Box''s public status page: incidents, maintenance and components.'
   link: https://status.box.com/
   icon:
@@ -128,6 +133,7 @@ entries:
 - id: atlassian-jira
   name: Atlassian · Jira
   pattern: statuspage
+  verified: verified
   how: 'Atlassian · Jira''s public status page: incidents, maintenance and components.'
   link: https://jira-software.status.atlassian.com/
   icon:
@@ -142,6 +148,7 @@ entries:
 - id: atlassian-confluence
   name: Atlassian · Confluence
   pattern: statuspage
+  verified: verified
   how: 'Atlassian · Confluence''s public status page: incidents, maintenance and components.'
   link: https://confluence.status.atlassian.com/
   icon:
@@ -156,6 +163,7 @@ entries:
 - id: miro
   name: Miro
   pattern: statuspage
+  verified: verified
   how: 'Miro''s public status page: incidents, maintenance and components.'
   link: https://status.miro.com/
   icon:
@@ -170,6 +178,7 @@ entries:
 - id: smartsheet
   name: Smartsheet
   pattern: statuspage
+  verified: verified
   how: 'Smartsheet''s public status page: incidents, maintenance and components.'
   link: https://status.smartsheet.com/
   icon:
@@ -184,6 +193,7 @@ entries:
 - id: figma
   name: Figma
   pattern: statuspage
+  verified: verified
   how: 'Figma''s public status page: incidents, maintenance and components.'
   link: https://status.figma.com/
   icon:
@@ -198,6 +208,7 @@ entries:
 - id: notion
   name: Notion
   pattern: statuspage
+  verified: verified
   how: 'Notion''s public status page: incidents, maintenance and components.'
   link: https://www.notion-status.com/
   icon:
