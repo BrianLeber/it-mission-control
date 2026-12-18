@@ -1,6 +1,7 @@
 import { canSee, type Principal } from "../access/policy.ts";
 import type { Connector } from "../connectors/schema.ts";
 import type { Engine, IssueRow } from "./engine.ts";
+import { isSystemOrigin } from "./runner.ts";
 
 // Incident records for people: list, detail, export. Visibility follows the check's
 // sensitivity, so an incident on a hidden check is as absent as the check itself.
@@ -10,7 +11,8 @@ export type IncidentStatus = "open" | "closed" | "tracked" | "archived" | "ignor
 export interface IncidentView {
   id: number; checkId: string; checkName: string; ref: string | null; title: string; detail: string | null;
   state: string; worst: string; url: string | null; openedAt: number; startedAt: number | null; closedAt: number | null; closeReason: string | null;
-  tracked: { by: string; at: number } | null; archived: { by: string; at: number } | null;
+  /** `by` is absent for public viewers. */
+  tracked: { by?: string; at: number } | null; archived: { by?: string; at: number } | null;
   components: string[]; manual: boolean; ignored: boolean;
 }
 export interface IncidentUpdate { t: number; kind: string; state: string | null; text: string; by: string | null }
@@ -25,7 +27,24 @@ const toView = (r: IssueRow, c: Connector): IncidentView => ({
   components: JSON.parse(r.components ?? "[]"), manual: !!r.manual, ignored: !!r.ignored,
 });
 
-export function listIncidents(engine: Engine, p: Principal, f: { status?: IncidentStatus; check?: string; q?: string; limit?: number } = {}): IncidentView[] {
+// `internal: false` is for viewers outside the team (the anonymous public board). They see what happened and
+// when, but not who did what: no notes, no actions people took, and no names on tracking, archiving or closing.
+
+const publicView = (v: IncidentView): IncidentView =>
+  ({ ...v, tracked: v.tracked && { at: v.tracked.at }, archived: v.archived && { at: v.archived.at } });
+
+function publicBy(by: string | null): string | null {
+  if (!by || isSystemOrigin(by)) return by;
+  return by.startsWith("Reported by ") ? "Reported by our team" : "Our team";
+}
+
+function publicUpdates(updates: IncidentUpdate[]): IncidentUpdate[] {
+  return updates
+    .filter(u => u.kind !== "note" && (u.kind !== "action" || u.by === "Mission Control"))
+    .map(u => ({ ...u, by: publicBy(u.by) }));
+}
+
+export function listIncidents(engine: Engine, p: Principal, f: { status?: IncidentStatus; check?: string; q?: string; limit?: number; internal?: boolean } = {}): IncidentView[] {
   const where: string[] = [], args: (string | number)[] = [];
   const status = f.status ?? "all";
   // "Open" means open and counted; ignored ones have their own filter so they don't add noise.
@@ -45,17 +64,18 @@ export function listIncidents(engine: Engine, p: Principal, f: { status?: Incide
     if (!canSee(p, c)) continue;
     const v = toView(r, c);
     if (q && ![v.ref, v.title, v.detail, v.checkName, ...v.components].some(x => x?.toLowerCase().includes(q))) continue;
-    out.push(v);
+    out.push(f.internal === false ? publicView(v) : v);
     if (out.length >= (f.limit ?? 200)) break;
   }
   return out;
 }
 
-export function getIncident(engine: Engine, p: Principal, id: number): (IncidentView & { updates: IncidentUpdate[] }) | null {
+export function getIncident(engine: Engine, p: Principal, id: number, opts: { internal?: boolean } = {}): (IncidentView & { updates: IncidentUpdate[] }) | null {
   const r = engine.issue(id); if (!r) return null;
   const c = engine.connector(r.check_id);
   if (!c || !canSee(p, c)) return null;
   const updates = engine.db.prepare("SELECT t, kind, state, text, by FROM issue_updates WHERE issue_id = ? ORDER BY t, id").all(id) as unknown as IncidentUpdate[];
+  if (opts.internal === false) return { ...publicView(toView(r, c)), updates: publicUpdates(updates) };
   return { ...toView(r, c), updates };
 }
 
@@ -80,7 +100,7 @@ export function incidentMarkdown(i: IncidentView & { updates: IncidentUpdate[] }
     i.closedAt ? `- **Closed:** ${iso(i.closedAt)} (${dur(i.closedAt - (i.startedAt ?? i.openedAt))})` : `- **Open for:** ${dur(now - (i.startedAt ?? i.openedAt))}`,
     ...(i.detail ? [`- **Impact:** ${i.detail}`] : []),
     ...(i.url ? [`- **Source:** ${i.url}`] : []),
-    ...(i.tracked ? [`- **Tracked by:** ${i.tracked.by}`] : []),
+    ...(i.tracked ? [i.tracked.by ? `- **Tracked by:** ${i.tracked.by}` : "- **Tracked:** yes"] : []),
     "",
     "## Timeline",
     "",

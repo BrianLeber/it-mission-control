@@ -103,7 +103,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
 
   // ---------- incidents: records you can track, annotate, archive and export ----------
   const incident = (p: Principal, raw: string) => {
-    const i = getIncident(engine, p, Number(raw));
+    const i = getIncident(engine, p, Number(raw), { internal: p.kind !== "anonymous" });
     if (!i) throw new AccessError("Not found", 404);
     return i;
   };
@@ -111,6 +111,7 @@ export function createApp(deps: { db: DB; engine: Engine; runner: Runner; vault:
     if (c.principal.kind === "anonymous" && !publicBoard()) throw new AccessError("Sign in required", 401);
     const s = c.url.searchParams.get("status");
     return { incidents: listIncidents(engine, c.principal, {
+      internal: c.principal.kind !== "anonymous",
       status: (["open", "closed", "tracked", "archived", "ignored", "reported", "all"].includes(s ?? "") ? s : "all") as IncidentStatus,
       check: c.url.searchParams.get("check") ?? undefined, q: c.url.searchParams.get("q") ?? undefined,
       limit: Math.min(Number(c.url.searchParams.get("limit")) || 200, 1000),

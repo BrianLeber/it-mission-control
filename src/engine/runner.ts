@@ -15,6 +15,10 @@ const ORIGIN: Record<string, string> = {
 };
 export const originFor = (driver: string) => ORIGIN[driver] ?? driver;
 
+/** Origins written by the system itself (sources, the monitor, Mission Control), as opposed to a person's name. */
+export const isSystemOrigin = (o: string) =>
+  o === "Monitor" || o === "Mission Control" || Object.values(ORIGIN).includes(o) || Object.hasOwn(DRIVERS, o);
+
 export type DryRun = { ok: true; observation: Observation; ms: number } | { ok: false; error: string; missing?: string[] };
 
 /** Polls due connectors. Credentials are decrypted per run and scrubbed from any error text. */

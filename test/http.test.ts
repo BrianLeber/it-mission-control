@@ -270,6 +270,54 @@ test("incidents API: find by vendor reference, track, note, export; hidden ones 
   assert.notEqual(board.status, 200, "anonymous can't operate");
 });
 
+test("public board: incidents show what happened, not who did what or their notes", async () => {
+  const admin = await signIn("admin", "admin-password-123"), tech = await signIn("tech", "tech-password-123");
+  const secrets = ["tech", "Paged Dana at 2am", "Vendor ETA 3pm per Dana", "Waiting on renewal PO 4471", "Restarted the runner"];
+  const assertClean = (what: string, body: unknown) => {
+    const s = typeof body === "string" ? body : JSON.stringify(body);
+    for (const x of secrets) assert.ok(!s.includes(x), `${what} leaks ${x}: ${s}`);
+  };
+  const gh = (await call("/api/incidents?status=open&q=actions", { cookie: tech })).data.incidents[0];
+  assert.equal((await call(`/api/incidents/${gh.id}/track`, { method: "POST", cookie: tech, body: { on: true } })).status, 200);
+  assert.equal((await call(`/api/incidents/${gh.id}/notes`, { method: "POST", cookie: tech, body: { text: "Paged Dana at 2am" } })).status, 200);
+  assert.equal((await call("/api/checks/github/snooze", { method: "POST", cookie: tech, body: { minutes: 15, note: "Vendor ETA 3pm per Dana" } })).status, 200);
+  assert.equal((await call("/api/checks/github/park", { method: "POST", cookie: tech, body: { reason: "Waiting on renewal PO 4471" } })).status, 200);
+  assert.equal((await call("/api/checks/github/unpark", { method: "POST", cookie: tech })).status, 200);
+  const rep = (await call("/api/checks/github/report", { method: "POST", cookie: tech, body: { state: "warn", title: "Pages builds failing" } })).data;
+  assert.equal((await call(`/api/incidents/${rep.id}/resolve`, { method: "POST", cookie: tech, body: { note: "Restarted the runner" } })).status, 200);
+
+  await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: true } });
+  try {
+    const list = await call("/api/incidents");
+    assert.equal(list.status, 200);
+    assertClean("incident list", list.data);
+    const pub = list.data.incidents.find((i: any) => i.id === gh.id);
+    assert.ok(pub.tracked && pub.tracked.at && pub.tracked.by === undefined);
+
+    const detail = (await call(`/api/incidents/${gh.id}`)).data;
+    assertClean("incident detail", detail);
+    assert.ok(!detail.updates.some((u: any) => u.kind === "note"), "notes are internal");
+    assert.ok(detail.updates.every((u: any) => u.kind !== "action" || u.by === "Mission Control"), "people's actions are internal");
+    assert.ok(detail.updates.some((u: any) => u.kind === "opened" && /Actions delayed/.test(u.text)), "what happened still shows");
+    assertClean("incident export", (await call(`/api/incidents/${gh.id}/export`)).data);
+
+    const reported = (await call(`/api/incidents/${rep.id}`)).data;
+    assertClean("reported incident", reported);
+    assert.ok(reported.updates.some((u: any) => u.kind === "opened" && u.by === "Reported by our team"));
+    assert.ok(reported.updates.some((u: any) => u.kind === "closed" && u.by === "Our team"));
+    assertClean("reported incident export", (await call(`/api/incidents/${rep.id}/export`)).data);
+
+    // The team still sees everything.
+    const internal = (await call(`/api/incidents/${gh.id}`, { cookie: tech })).data;
+    assert.equal(internal.tracked.by, "tech");
+    assert.ok(internal.updates.some((u: any) => u.kind === "note" && u.text === "Paged Dana at 2am" && u.by === "tech"));
+    assert.ok(internal.updates.some((u: any) => u.kind === "action" && u.by === "tech" && /PO 4471/.test(u.text)));
+  } finally {
+    await call(`/api/incidents/${gh.id}/track`, { method: "POST", cookie: tech, body: { on: false } });
+    await call("/api/settings", { method: "PATCH", cookie: admin, body: { public_board: false } });
+  }
+});
+
 test("check now re-polls immediately; push-based checks say why they can't", async () => {
   const tech = await signIn("tech", "tech-password-123");
   const before = seen.length;

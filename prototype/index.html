@@ -1638,8 +1638,8 @@ async function showIncident(id) {
         <dt>Detected</dt><dd>${fmtStamp(i.openedAt)}</dd>
         ${i.closedAt ? `<dt>Closed</dt><dd>${fmtStamp(i.closedAt)} · lasted ${fmtDur(i.closedAt - (i.startedAt || i.openedAt))}</dd>` : `<dt>Open for</dt><dd>${fmtDur(Date.now() - (i.startedAt || i.openedAt))}</dd>`}
         <dt>Worst</dt><dd>${STATES[i.worst]?.label.toLowerCase() ?? i.worst}</dd>
-        ${i.tracked ? `<dt>Tracked</dt><dd>by ${esc(i.tracked.by)} since ${fmtStamp(i.tracked.at)}${i.closedAt ? "" : ". Archived automatically when it closes."}</dd>` : ""}
-        ${i.archived ? `<dt>Archived</dt><dd>by ${esc(i.archived.by)}, ${fmtStamp(i.archived.at)}. Kept permanently.</dd>` : i.closedAt ? `<dt>Kept</dt><dd>until ${fmtDate(i.closedAt + 90 * DAY)} unless archived</dd>` : ""}
+        ${i.tracked ? `<dt>Tracked</dt><dd>${i.tracked.by ? `by ${esc(i.tracked.by)} ` : ""}since ${fmtStamp(i.tracked.at)}${i.closedAt ? "" : ". Archived automatically when it closes."}</dd>` : ""}
+        ${i.archived ? `<dt>Archived</dt><dd>${i.archived.by ? `by ${esc(i.archived.by)}, ` : ""}${fmtStamp(i.archived.at)}. Kept permanently.</dd>` : i.closedAt ? `<dt>Kept</dt><dd>until ${fmtDate(i.closedAt + 90 * DAY)} unless archived</dd>` : ""}
       </dl>
       <div><h4 class="p-sub">Timeline</h4><ol class="log">${i.updates.map(u => `
         <li data-state="${u.state || st}" data-kind="${u.kind}"><time>${fmtStamp(u.t)}</time><span class="glyph">${u.kind === "note" ? "✎" : u.kind === "source" ? "↘" : u.state ? STATES[u.state]?.glyph ?? "·" : "·"}</span>
@@ -1877,7 +1877,7 @@ function incidentMarkdown(i) {
     ...(i.startedAt ? [`- **Started (per source):** ${iso(i.startedAt)}`] : []),
     `- **Detected:** ${iso(i.openedAt)}`,
     i.closedAt ? `- **Closed:** ${iso(i.closedAt)} (${fmtDur(i.closedAt - (i.startedAt || i.openedAt))})` : `- **Open for:** ${fmtDur(Date.now() - (i.startedAt || i.openedAt))}`,
-    ...(i.detail ? [`- **Impact:** ${i.detail}`] : []), ...(i.url ? [`- **Source:** ${i.url}`] : []), ...(i.tracked ? [`- **Tracked by:** ${i.tracked.by}`] : []),
+    ...(i.detail ? [`- **Impact:** ${i.detail}`] : []), ...(i.url ? [`- **Source:** ${i.url}`] : []), ...(i.tracked ? [i.tracked.by ? `- **Tracked by:** ${i.tracked.by}` : "- **Tracked:** yes"] : []),
     "", "## Timeline", "",
     ...i.updates.map(u => `- ${iso(u.t)} · ${(KIND[u.kind] || u.kind).toLowerCase().replace(/^./, c => c.toUpperCase())}${u.by ? ` (${u.by})` : ""}: ${u.text.replace(/\n+/g, " ")}`), "",
   ].join("\n");
