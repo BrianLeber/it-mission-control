@@ -137,6 +137,7 @@ async function main() {
       const md = [`# Live source check`, "", `${new Date().toISOString()} · ${read} of ${rows.length} sources read`, "",
         "| | Source | From | Driver | State | Issues | ms | What it said |", "|---|---|---|---|---|---|---|---|",
         ...rows.map(r => `| ${r.ok ? "✅" : "❌"} | **${r.name}** (\`${r.id}\`) | ${r.source} | ${r.driver} | ${r.state} | ${r.issues} | ${r.ms ?? ""} | ${r.summary.replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 140)} |`), "",
+        "## Sources that couldn't be read", "", ...rows.filter(r => !r.ok).map(r => `- **${r.name}** (\`${r.id}\`, ${r.url}): ${r.summary}`), "",
         // What each source is reporting right now, so noisy ones can be tuned.
         "## Open issues by source", "",
         ...[...new Map(rows.filter(r => r.issues).map(r => [r.id, r])).values()].flatMap(r => [`### ${r.name} (${r.issues})`, "",

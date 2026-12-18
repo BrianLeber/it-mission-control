@@ -349,6 +349,44 @@ body.mode-live .demo-only, body.mode-public .demo-only, body.mode-public #b-allo
 .act-chip[data-act="vendor"] { color: var(--dim); border-color: var(--faint); }
 .badge.act-ours { border-color: var(--fg); background: var(--fg); color: var(--bg); }
 .act-form { display: grid; gap: 8px; }
+/* ---------- device management (mockup). Series colors: validated categorical slots 1-5,
+   dark steps by default (the app is dark-first), light steps with the light theme. */
+.dev-root { --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05; --series-5: #e24d8b; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .dev-root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; } }
+:root[data-theme="light"] .dev-root { --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600; --series-5: #ee7fac; }
+.dev-card { cursor: pointer; }
+.dev-card .c-body { display: grid; gap: 12px; padding: 12px 16px 4px; }
+.dev-hero { display: flex; align-items: baseline; gap: 10px; }
+.dev-hero b { font-family: var(--f-display); font-size: 40px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.dev-hero span { color: var(--dim); font-size: 13px; }
+.dev-split { display: grid; gap: 5px; }
+.dev-split h4 { margin: 0; font-family: var(--f-data); font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.segbar { display: flex; gap: 2px; height: 8px; }
+.segbar i { display: block; height: 100%; border-radius: 4px; min-width: 2px; }
+.dev-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-family: var(--f-data); font-size: 12px; color: var(--fg); }
+.dev-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.dev-legend li::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--sw); }
+.dev-legend span { color: var(--dim); font-variant-numeric: tabular-nums; }
+.dev-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dev-metric { border: 1px solid var(--line); border-radius: var(--r); padding: 8px 10px; }
+.dev-metric[data-state] { border-color: var(--s); }
+.dev-metric .lbl { font-family: var(--f-data); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.dev-metric .val { font-family: var(--f-display); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dev-metric .val small { font-size: 13px; color: var(--dim); font-weight: 500; margin-left: 4px; }
+.dev-metric .sub { font-size: 12px; color: var(--dim); }
+.dev-metric .st { font-family: var(--f-display); font-weight: 700; font-size: 11px; letter-spacing: .08em; color: var(--s-ink); }
+.mock-tag { font-family: var(--f-data); font-size: 10px; font-weight: 600; letter-spacing: .06em; border: 1px dashed currentColor; border-radius: 3px; padding: 0 4px; margin-left: 6px; color: var(--dim); }
+.dev-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dev-table th, .dev-table td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dev-table th:first-child, .dev-table td:first-child, .dev-table td.l, .dev-table th.l { text-align: left; }
+.dev-table th { font-family: var(--f-data); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.dev-table td .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; background: var(--sw); }
+.dev-table td.hot { color: var(--s-ink); font-weight: 600; }
+.dev-table .meter { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: var(--line); vertical-align: middle; margin-left: 8px; overflow: hidden; }
+.dev-table .meter i { display: block; height: 100%; background: var(--dim); border-radius: 3px; }
+.dev-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.dev-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 20px; }
+.dev-qs { margin: 0; padding-left: 18px; color: var(--dim); font-size: 13px; display: grid; gap: 4px; }
 .act-form .row2 { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
 @media (max-width: 600px) { .act-form .row2 { grid-template-columns: 1fr; } }
 .trk-chip { font-family: var(--f-data); font-size: 11px; font-weight: 600; color: var(--fg); white-space: nowrap; }
@@ -1330,6 +1368,7 @@ function renderCards() {
   let h = "";
   if (attn.length) h += section("Needs attention", attn.length, `<div class="grid">${attn.map(cardHTML).join("")}</div>`);
   if (planned.length) h += section("Planned", planned.length, `<div class="grid">${planned.map(cardHTML).join("")}</div>`);
+  if (MODE === "demo" && !q.trim()) h += section("Device management", "mockup", `<div class="grid">${devCardHTML()}</div>`);
   const logos = [];
   for (const g of GROUPS) {
     const l = vis().filter(c => c.group === g && calm(c)).sort((a, b) => (b.peak?.at || 0) - (a.peak?.at || 0) || a.since - b.since);
@@ -1438,6 +1477,7 @@ function render() {
   if (view === "expired") { renderExpired(); return; }
   if (view === "log") { renderTop(); renderLog(); return; }
   if (view === "platform") { renderTop(); renderPlatform(); return; }
+  if (view === "devices") { renderTop(); renderDevices(); return; }
   renderFilterbar();
   const before = new Map([...main.querySelectorAll("[data-id]")].map(el => [el.dataset.id, el.getBoundingClientRect()]));
   main.innerHTML = view === "clients" ? renderClients() : !vis().length && q.trim() ? emptyQ() : view === "cards" ? renderCards() : view === "list" ? renderList() : renderBoard();
@@ -1864,6 +1904,109 @@ function openLibraryEntry(e) {
 }
 document.getElementById("b-add").onclick = () => openLibrary();
 
+// ---------- device management: MOCKUP on sample data, to react to ----------
+// Planned sources: Jamf Pro (Apple devices) and NinjaOne (Windows, Linux, servers), read-only
+// API clients (docs/SIGNED-IN-SOURCES.md). Every number below is invented sample data.
+const DEV = {
+  syncedAgo: { jamf: 6 * MIN, ninja: 4 * MIN },
+  platforms: [ // fixed order = fixed color slots
+    { name: "macOS", src: "jamf", n: 612, stale: 21, old: 64, current: "macOS 26.2" },
+    { name: "Windows", src: "ninja", n: 498, stale: 29, old: 71, current: "Windows 11 25H2" },
+    { name: "iPadOS", src: "jamf", n: 121, stale: 5, old: 6, current: "iPadOS 26.2" },
+    { name: "iOS", src: "jamf", n: 38, stale: 0, old: 1, current: "iOS 26.2" },
+    { name: "Linux", src: "ninja", n: 15, stale: 2, old: 1, current: "Ubuntu 24.04 LTS" },
+  ],
+  types: [
+    { name: "Laptop", n: 802, stale: 31, old: 88 },
+    { name: "Desktop", n: 214, stale: 11, old: 39 },
+    { name: "Tablet", n: 121, stale: 5, old: 6 },
+    { name: "Server", n: 109, stale: 10, old: 9 },
+    { name: "Phone", n: 38, stale: 0, old: 1 },
+  ],
+  checkin24h: { jamf: 0.95, ninja: 0.93 },
+  oldest: [
+    ["LIB-MAC-014", "Laptop", "macOS", 94, "Library loaner pool"], ["ADM-WIN-221", "Desktop", "Windows", 81, "Admissions"],
+    ["SCI-IPAD-07", "Tablet", "iPadOS", 63, "Science cart B"], ["FAC-MAC-188", "Laptop", "macOS", 58, "Faculty, sabbatical?"],
+    ["ATH-WIN-031", "Laptop", "Windows", 47, "Athletics"], ["SRV-LNX-04", "Server", "Linux", 41, "Lab VM host"],
+    ["REG-WIN-102", "Desktop", "Windows", 37, "Registrar"], ["MUS-MAC-009", "Laptop", "macOS", 33, "Music studio"],
+  ],
+};
+const DEV_METRICS = {
+  stale: { label: "Stale", long: "Not checked in for 30+ days", key: "stale", warn: 0.03, crit: 0.08, action: "Find, reclaim or retire" },
+  old: { label: "OS out of date", long: "More than one release behind", key: "old", warn: 0.10, crit: 0.20, action: "Patch or plan replacement" },
+};
+let devPrimary = "stale";
+const devTotal = () => DEV.platforms.reduce((a, p) => a + p.n, 0);
+const devSum = k => DEV.platforms.reduce((a, p) => a + p[k], 0);
+const pct = (a, b) => b ? `${(100 * a / b).toFixed(a / b < 0.1 ? 1 : 0)}%` : "0%";
+const devState = m => { const r = devSum(DEV_METRICS[m].key) / devTotal(); return r >= DEV_METRICS[m].crit ? "crit" : r >= DEV_METRICS[m].warn ? "warn" : "ok"; };
+const SRC_NAME = { jamf: "Jamf Pro", ninja: "NinjaOne" };
+function segBar(parts, label) {
+  const total = parts.reduce((a, p) => a + p.n, 0);
+  return `<div class="segbar" role="img" aria-label="${esc(label)}: ${parts.map(p => `${p.name} ${p.n} (${pct(p.n, total)})`).join(", ")}">${parts.map((p, i) => p.n ? `<i style="flex:${p.n};background:var(--series-${i + 1})" title="${esc(p.name)}: ${p.n.toLocaleString()} (${pct(p.n, total)})"></i>` : "").join("")}</div>
+    <ul class="dev-legend">${parts.map((p, i) => `<li style="--sw:var(--series-${i + 1})">${esc(p.name)} <span>${p.n.toLocaleString()}</span></li>`).join("")}</ul>`;
+}
+function devMetricHTML(m, primary) {
+  const d = DEV_METRICS[m], n = devSum(d.key), st = devState(m);
+  return `<div class="dev-metric"${st !== "ok" ? ` data-state="${st}"` : ""}>
+    <div class="lbl">${primary ? "Primary · " : ""}${d.label}</div>
+    <div class="val">${n.toLocaleString()}<small>${pct(n, devTotal())}</small></div>
+    <div class="sub">${d.long}</div>
+    ${st !== "ok" ? `<div class="st" data-state="${st}">${STATES[st].glyph} over ${Math.round(100 * d[st === "crit" ? "crit" : "warn"])}%</div>` : ""}
+  </div>`;
+}
+function devCardHTML() {
+  const st = devState(devPrimary), other = devPrimary === "stale" ? "old" : "stale";
+  return `<article class="card dev-card dev-root" data-state="${st}" data-dev tabindex="0" role="button" aria-label="Devices (mockup): ${devTotal()} managed, ${STATES[st].label}">
+    <div class="c-head"><span class="mono" style="--brand:#3f4a59">DV</span>
+      <div class="c-title"><h3>Devices<span class="mock-tag" title="Sample data: a design mockup, not real devices">MOCKUP</span></h3><span class="c-sub">Our platforms · Jamf Pro + NinjaOne (planned)</span></div></div>
+    <div class="c-body">
+      <div class="dev-hero"><b>${devTotal().toLocaleString()}</b><span>managed devices</span></div>
+      <div class="dev-split"><h4>By platform</h4>${segBar(DEV.platforms, "Devices by platform")}</div>
+      <div class="dev-split"><h4>By device type</h4>${segBar(DEV.types, "Devices by type")}</div>
+      <div class="dev-metrics">${devMetricHTML(devPrimary, true)}${devMetricHTML(other, false)}</div>
+    </div>
+    <div class="c-foot"><span>sample data</span><button class="linkbtn" data-dev data-stop>details ›</button></div>
+  </article>`;
+}
+function openDevices() { history.replaceState(null, "", "#devices"); setView("devices"); window.scrollTo(0, 0); }
+function renderDevices() {
+  const main = document.getElementById("main"), T = devTotal();
+  const row = (p, i, withSrc) => `<tr><td><span class="sw" style="--sw:var(--series-${i + 1})"></span>${esc(p.name)}</td>${withSrc ? `<td class="l">${SRC_NAME[p.src]}</td>` : ""}
+    <td>${p.n.toLocaleString()}</td><td>${pct(p.n, T)}</td>
+    ${["stale", "old"].map(k => { const r = p[k] / p.n, hot = r >= DEV_METRICS[k].warn; return `<td${hot ? ` class="hot" data-state="warn"` : ""}>${p[k]} <span class="small">(${pct(p[k], p.n)})</span><span class="meter" aria-hidden="true"><i style="width:${Math.min(100, 100 * r / DEV_METRICS[k].crit)}%"></i></span></td>`; }).join("")}
+    ${withSrc ? `<td class="l">${esc(p.current)}</td>` : ""}</tr>`;
+  main.innerHTML = `<div class="dev-root">
+    <div class="plat-top"><button class="linkbtn" id="dev-back">← All services</button></div>
+    <p class="small"><span class="mock-tag">MOCKUP</span> Every number here is invented sample data, to react to the layout. Planned sources: Jamf Pro for Apple devices, NinjaOne for Windows, Linux and servers.</p>
+    <div class="dev-two" style="margin:14px 0 24px">
+      <div>${devCardHTML()}</div>
+      <div>${section("Headline metric", null, `<div class="seg" role="group" aria-label="Primary metric">${Object.entries(DEV_METRICS).map(([k, d]) => `<button data-devm="${k}" aria-pressed="${devPrimary === k}">${d.label}</button>`).join("")}</div>
+        <p class="small" style="margin-top:8px">The primary metric sets the card's color: yellow from ${Math.round(DEV_METRICS[devPrimary].warn * 100)}%, red from ${Math.round(DEV_METRICS[devPrimary].crit * 100)}% of devices. ${DEV_METRICS[devPrimary].action}.</p>`)}
+        ${section("Sources", null, `<div class="dev-wrap"><table class="dev-table"><thead><tr><th>Source</th><th>Devices</th><th>Checked in 24h</th><th>Last sync</th></tr></thead><tbody>
+          ${["jamf", "ninja"].map(k => { const n = DEV.platforms.filter(p => p.src === k).reduce((a, p) => a + p.n, 0); return `<tr><td>${SRC_NAME[k]}</td><td>${n.toLocaleString()}</td><td>${Math.round(DEV.checkin24h[k] * 100)}%</td><td>${fmtDur(DEV.syncedAgo[k])} ago</td></tr>`; }).join("")}
+        </tbody></table></div><p class="small" style="margin-top:6px">A sudden drop in "checked in 24h" is a status signal (an expired APNs certificate, a broken agent) and could light the card on its own.</p>`)}
+      </div>
+    </div>
+    ${section("By platform", `${DEV.platforms.length} platforms`, `<div class="dev-wrap"><table class="dev-table"><thead><tr><th>Platform</th><th class="l">Source</th><th>Devices</th><th>Share</th><th>Stale (30d+)</th><th>OS out of date</th><th class="l">Current release</th></tr></thead>
+      <tbody>${DEV.platforms.map((p, i) => row(p, i, true)).join("")}</tbody></table></div>`)}
+    ${section("By device type", `${DEV.types.length} types`, `<div class="dev-wrap"><table class="dev-table"><thead><tr><th>Type</th><th>Devices</th><th>Share</th><th>Stale (30d+)</th><th>OS out of date</th></tr></thead>
+      <tbody>${DEV.types.map((p, i) => row(p, i, false)).join("")}</tbody></table></div>`)}
+    ${section("Longest without a check-in", `oldest ${DEV.oldest.length} of ${devSum("stale")}`, `<div class="dev-wrap"><table class="dev-table"><thead><tr><th>Device</th><th class="l">Type</th><th class="l">Platform</th><th>Last check-in</th><th class="l">Where</th></tr></thead>
+      <tbody>${DEV.oldest.map(([n, t, pl, d, w]) => `<tr><td>${n}</td><td class="l">${t}</td><td class="l">${pl}</td><td>${d} days ago</td><td class="l">${esc(w)}</td></tr>`).join("")}</tbody></table></div>`)}
+    ${section("To decide", null, `<ol class="dev-qs">
+      <li>Primary metric: stale devices, OS out of date, or something else (encryption off, compliance failures)?</li>
+      <li>"Stale" threshold: 30 days, or different per type (servers after 1 day, loaner pools after 60)?</li>
+      <li>"Out of date": more than one release behind, or past the vendor's support date?</li>
+      <li>Thresholds that turn the card yellow and red (shown: ${Object.values(DEV_METRICS).map(d => `${d.label.toLowerCase()} ${d.warn * 100}% / ${d.crit * 100}%`).join(", ")}).</li>
+      <li>Device type: from Jamf and NinjaOne's own categories, or our own mapping (model → type)?</li>
+      <li>Do servers belong on this card, or on their own (NinjaOne already watches them)?</li>
+    </ol>`)}
+  </div>`;
+  document.getElementById("dev-back").onclick = () => setView("cards");
+  main.querySelectorAll("[data-devm]").forEach(b => b.onclick = () => { devPrimary = b.dataset.devm; renderDevices(); });
+}
+
 // ---------- platform page: one card per part ----------
 let platformId = null;
 function openPlatform(id) { platformId = id; history.replaceState(null, "", `#platform-${id}`); setView("platform"); window.scrollTo(0, 0); }
@@ -2015,12 +2158,14 @@ document.getElementById("main").addEventListener("click", e => {
   if (qa) { qAll = qa.dataset.qall === "1"; syncQ(); render(); return; }
   const plat = e.target.closest("[data-plat]");
   if (plat) { openPlatform(plat.dataset.plat); return; }
+  if (e.target.closest("[data-dev]") && view !== "devices") { openDevices(); return; }
   if (e.target.closest("[data-stop]")) return;
   const el = e.target.closest("[data-id]"); if (el) openPanel(el.dataset.id);
 });
 document.getElementById("main").addEventListener("keydown", e => {
   const roll = e.target.closest("[data-roll]");
   if (roll && !kiosk && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setQ(roll.dataset.roll, true); setView("cards"); return; }
+  if (e.target.closest("[data-dev]") && view !== "devices" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDevices(); return; }
   const el = e.target.closest("[data-id]"); if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openPanel(el.dataset.id); }
 });
 document.getElementById("scrim").onclick = closePanel;
@@ -2059,7 +2204,7 @@ function setView(v) {
   document.body.classList.toggle("pairing", gate);
   if (gate && openId) closePanel();
   if (!gate && document.querySelector("#pair-form, #login-form") || v !== "log" && document.getElementById("log-q")) document.getElementById("main").innerHTML = "";
-  if (v !== "platform" && location.hash.startsWith("#platform-")) history.replaceState(null, "", `#${v}`);
+  if (v !== "platform" && location.hash.startsWith("#platform-") || v !== "devices" && location.hash === "#devices") history.replaceState(null, "", `#${v}`);
   if (!gate) try { localStorage.setItem("imc.view", v); } catch {}
   if (v === "board" && navigator.wakeLock && !wake) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener("release", () => wake = null); }).catch(() => {});
   render();
