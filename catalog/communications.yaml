@@ -32,8 +32,8 @@ entries:
     every: 15m
     options:
       url: https://status.sendgrid.com/api/v2/summary.json
-      # This address serves Twilio's whole page; watch only SendGrid's group.
-      groups: [SendGrid]
+      # This address serves Twilio's whole page; watch only SendGrid's groups (live-checked names).
+      groups: [MAIL SENDING US, MAIL SENDING EU, WEBHOOKS US, WEBHOOKS EU]
 - id: mailchimp
   name: Mailchimp
   pattern: statuspage
