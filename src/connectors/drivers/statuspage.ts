@@ -50,6 +50,13 @@ export function parseStatuspage(s: Summary, o: z.output<typeof Options>): Observ
   // Which group each component sits in, by id and by name (incidents list components by name).
   const groupName = new Map<string, string>();
   for (const c of s.components ?? []) if (c.group) groupName.set(c.id, c.name);
+  // A filter that matches nothing would show a false green forever: say so instead (NO SIGNAL).
+  const names = (s.components ?? []).map(c => c.name);
+  const missingGroups = o.groups.filter(g => ![...groupName.values()].some(n => eq(n, g)));
+  if (o.groups.length && missingGroups.length === o.groups.length)
+    throw new Error(`None of the watched groups (${o.groups.join(", ")}) are on this page. Its groups: ${[...groupName.values()].slice(0, 30).join("; ") || "none"}`);
+  if (o.components.length && !o.components.some(c => names.some(n => eq(n, c))))
+    throw new Error(`None of the watched components (${o.components.join(", ")}) are on this page. Some of its components: ${names.filter(n => !groupName.has(n)).slice(0, 30).join("; ")}`);
   const groupOf = new Map<string, string | null>();
   for (const c of s.components ?? []) if (!c.group) { const g = c.group_id ? groupName.get(c.group_id) ?? null : null; groupOf.set(c.id, g); groupOf.set(c.name.toLowerCase(), g); }
   const groupOk = (g: string | null | undefined) => (o.groups.length === 0 || (!!g && o.groups.some(x => eq(x, g)))) && !(g && o.ignore_groups.some(x => eq(x, g)));

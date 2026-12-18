@@ -155,3 +155,9 @@ test("statuspage: watch only some groups, or ignore some", () => {
   assert.ok(!parseStatuspage(inc, statuspage.options.parse({ url: "https://x.test/s.json", ignore_groups: ["Europe"] })).issues.some(i => i.key === "inc:i1"));
   assert.ok(parseStatuspage(inc, statuspage.options.parse({ url: "https://x.test/s.json" })).issues.some(i => i.key === "inc:i1"));
 });
+
+test("statuspage: a filter that matches nothing on the page is an error, never a false green", () => {
+  assert.throws(() => parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", groups: ["SendGrid"] })), /Its groups: Europe; Sites and Services/);
+  assert.throws(() => parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", components: ["Nope"] })), /None of the watched components/);
+  assert.doesNotThrow(() => parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", groups: ["Europe", "Gone"] })), "one match is enough");
+});

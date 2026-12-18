@@ -21,7 +21,6 @@ entries:
 - id: sendgrid
   name: SendGrid
   pattern: statuspage
-  verified: verified
   how: 'SendGrid''s public status page: incidents, maintenance and components.'
   link: https://status.sendgrid.com/
   icon:
@@ -33,6 +32,8 @@ entries:
     every: 15m
     options:
       url: https://status.sendgrid.com/api/v2/summary.json
+      # This address serves Twilio's whole page; watch only SendGrid's group.
+      groups: [SendGrid]
 - id: mailchimp
   name: Mailchimp
   pattern: statuspage

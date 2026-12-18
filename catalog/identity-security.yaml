@@ -63,6 +63,8 @@ entries:
     every: 15m
     options:
       url: https://www.cloudflarestatus.com/api/v2/summary.json
+      # Data centers re-route all day without users noticing: watch products, not cities.
+      ignore_groups: ["Africa", "Asia", "Europe", "Latin America & the Caribbean", "Middle East", "North America", "Oceania"]
     platform: true
   docs: Hundreds of components (one per data center). Mark the regions you don't depend on as not used.
 - id: okta-org

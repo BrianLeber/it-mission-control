@@ -8,3 +8,6 @@ driver: statuspage
 every: 1h
 options:
   url: https://www.cloudflarestatus.com/api/v2/summary.json
+  # Data centers re-route traffic all day without anyone noticing: watch the products
+  # (CDN, DNS, Network, Workers, Zero Trust...), not the cities.
+  ignore_groups: ["Africa", "Asia", "Europe", "Latin America & the Caribbean", "Middle East", "North America", "Oceania"]
