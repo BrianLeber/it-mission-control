@@ -70,6 +70,24 @@ until confirmed by a live poll from a real deployment. Even before that it's saf
 address shows as **NO SIGNAL** with the error on the card, never as a false OK. When an entry
 is confirmed in production, mark it `verified: verified` in its file.
 
+**Live check.** `npm run cli -- live-check` builds every source that needs no credentials
+exactly as **+ Add service** would, polls it once against the real endpoint, and prints what
+each said: state, open issues, and full errors for any it couldn't read. The **Live sources**
+workflow runs it on every push and posts the table to the run summary. It only reports: a
+vendor outage never fails the build.
+
+As of December 2026: all 15 default public connectors and 36 of 42 library sources read
+live and are marked verified. Six need new addresses: Bitwarden (404), Calendly and Loom
+(page no longer serves the Statuspage API), Datadog (403), Mailchimp (404) and Panopto (the
+host no longer exists). They stay `pending` and show NO SIGNAL with the error until fixed.
+
+**Noise on big pages.** Statuspage connectors can limit themselves to `groups:` or skip
+`ignore_groups:`, and a crowd of unhappy components in one group (more than `rollup_over`,
+default 3) becomes one issue for the group. Cloudflare ignores its regional data-center
+groups (re-routing is invisible to users): 65 issues became the 3 real product incidents.
+A `groups` or `components` filter that matches nothing on the page is an error (NO SIGNAL,
+listing the page's real groups), never a silent green.
+
 ## Adding a source to the library
 
 1. Pick the pattern. Most vendors are a Statuspage: try `https://their-status-page/api/v2/summary.json`.
