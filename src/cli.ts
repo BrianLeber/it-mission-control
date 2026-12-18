@@ -8,7 +8,8 @@ import { createApiToken, createUser } from "./access/identity.ts";
 import { isLevel, isRole, type Principal } from "./access/policy.ts";
 import { worst } from "./model.ts";
 import { wrapUi } from "./http/server.ts";
-import { loadCatalog, publicEntry, PATTERNS } from "./catalog/catalog.ts";
+import { addFromCatalog, loadCatalog, publicEntry, PATTERNS } from "./catalog/catalog.ts";
+import { DRIVERS } from "./connectors/drivers/index.ts";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name: string) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : undefined; };
@@ -22,6 +23,9 @@ const HELP = `Mission Control CLI
   catalog:docs                         Regenerate the library table in docs/SOURCES.md
   poll <id | file.yaml>                Poll one connector once and print what it would show
   snapshot [--out site/status.json]    Poll all public connectors once; writes the public demo feed
+  live-check [--json out.json] [--md out.md]
+                                       Poll every source that needs no credentials (library and
+                                       connectors/public) against the real endpoints; report only
   user:add <username> --role <role> [--clearance <level>] [--groups a,b]
                                        Password comes from IMC_PASSWORD, or one is generated
   token:add <username> [--name "Claude"] [--scopes view,manage_connectors]
@@ -102,6 +106,39 @@ async function main() {
       // The page that reads it: the same UI in public (read-only, browser-history) mode.
       writeFileSync(join(dirname(out), "index.html"), wrapUi(readFileSync(config.uiFile, "utf8"), "public"));
       console.log(`Wrote ${checks.length} checks to ${out} and the page to ${join(dirname(out), "index.html")}`);
+      return;
+    }
+    case "live-check": {
+      // Each library entry is built exactly as "+ Add service" would build it, in a throwaway
+      // database, then polled once. Reports what each source says; never fails on a vendor outage.
+      const { engine, runner, vault } = boot({ db: ":memory:", connectorsDir: config.connectorsDir, key: randomBytes(32) });
+      const admin: Principal = { kind: "user", id: "0", name: "live-check", role: "instance_admin", clearance: "secret", groups: [] };
+      const targets: { source: string; id: string }[] = [];
+      for (const r of engine.checks()) if (r.connector.sensitivity === "public") targets.push({ source: "connectors/public", id: r.id });
+      for (const e of loadCatalog(config.catalogDir).entries) {
+        if (!DRIVERS[String(e.connector.driver)]?.poll) continue;                      // push sources: nothing to poll
+        if (e.params.some(p => p.secret || (p.required && p.default === undefined))) continue; // needs something from you
+        targets.push({ source: "library", id: addFromCatalog(engine, vault, e, { label: "live-check" }, admin, { allowSecrets: false }).connector.id });
+      }
+      const rows = await Promise.all(targets.map(async t => {
+        const c = engine.connector(t.id)!;
+        const r = await runner.dryRun(c);
+        const issues = r.ok ? r.observation.issues : [];
+        return {
+          source: t.source, id: c.catalog ?? c.id, name: c.name, driver: c.driver, url: String(c.options.url ?? c.options.resolver ?? c.options.host ?? ""),
+          ok: r.ok, ms: r.ok ? r.ms : null, state: r.ok ? worst(issues.map(i => i.state)) : "stale",
+          summary: r.ok ? (issues[0] ? `${issues[0].ref ? issues[0].ref + ": " : ""}${issues[0].summary}` : r.observation.okSummary ?? "Operational") : r.error,
+          issues: issues.length, components: r.ok ? [...new Set(issues.flatMap(i => i.components ?? []))].length : 0,
+        };
+      }));
+      rows.sort((a, b) => Number(a.ok) - Number(b.ok) || a.source.localeCompare(b.source) || a.name.localeCompare(b.name));
+      const read = rows.filter(r => r.ok).length;
+      const md = [`# Live source check`, "", `${new Date().toISOString()} · ${read} of ${rows.length} sources read`, "",
+        "| | Source | From | Driver | State | Issues | ms | What it said |", "|---|---|---|---|---|---|---|---|",
+        ...rows.map(r => `| ${r.ok ? "✅" : "❌"} | **${r.name}** (\`${r.id}\`) | ${r.source} | ${r.driver} | ${r.state} | ${r.issues} | ${r.ms ?? ""} | ${r.summary.replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 140)} |`), ""].join("\n");
+      if (flag("json")) writeFileSync(flag("json")!, JSON.stringify({ checked_at: Date.now(), rows }, null, 2));
+      if (flag("md")) writeFileSync(flag("md")!, md);
+      console.log(md);
       return;
     }
     case "user:add": {

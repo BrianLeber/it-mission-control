@@ -1,0 +1,23 @@
+# Polls every source that needs no credentials (the public connectors and the library's
+# public entries) against the real endpoints, and posts the results to the run summary.
+# Report only: a vendor outage or a moved feed never fails the build, it shows here.
+name: Live sources
+on:
+  push:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "17 */6 * * *"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run -s cli -- live-check --json live-check.json --md live-check.md
+      - run: cat live-check.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: live-check, path: "live-check.*" }
