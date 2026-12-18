@@ -517,7 +517,7 @@
     "mono": "SG",
     "color": "#1a82e2"
    },
-   "verified": "pending",
+   "verified": "verified",
    "driver": "statuspage",
    "platform": false,
    "params": []

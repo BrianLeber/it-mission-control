@@ -112,7 +112,8 @@ export function parseStatuspage(s: Summary, o: z.output<typeof Options>): Observ
     }
     for (const c of list) issues.push({ key: `cmp:${c.id}`, state: COMPONENT[c.status], summary: `${c.name}: ${PRETTY[c.status]}`, components: [c.name] });
   }
-  return { issues, okSummary: s.status?.description || "All systems operational" };
+  // The page's own headline describes the whole page; a filtered card speaks only for its part.
+  return { issues, okSummary: filtered ? "Watched components operational" : s.status?.description || "All systems operational" };
 }
 
 export default defineDriver({

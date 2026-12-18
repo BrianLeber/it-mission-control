@@ -148,6 +148,7 @@ test("statuspage: a crowd of unhappy components in one group is one issue, count
 test("statuspage: watch only some groups, or ignore some", () => {
   const core = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", groups: ["sites and services"] }));
   assert.deepEqual(core.issues.map(i => i.key), ["cmp:dns"]);
+  assert.equal(core.okSummary, "Watched components operational", "not the whole page's headline");
   const noRegions = parseStatuspage(CDN, statuspage.options.parse({ url: "https://x.test/s.json", ignore_groups: ["Europe"] }));
   assert.deepEqual(noRegions.issues.map(i => i.key), ["cmp:dns"]);
   // An incident that only touches an ignored group doesn't count either.
